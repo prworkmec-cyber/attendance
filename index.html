@@ -2494,9 +2494,10 @@ function vacRow(p){
   const line = p.cur ? niceD(p.cur.from) + ' – ' + (p.cur.to ? niceD(p.cur.to) : '?') + (p.cur.left !== '' ? ' · <b>' + p.cur.left + ' day(s) left</b> · back on duty ' + niceD(p.cur.ret) : '') + ' · ' + lsTag(p.cur.ls)
     : p.plan ? 'From ' + niceD(p.plan.from) + (p.plan.to ? ' – ' + niceD(p.plan.to) : '') + ' · ' + lsTag(p.plan.ls) : '';
   const last = p.last ? 'Last vacation: ' + niceDY(p.last.from) + ' – ' + niceDY(p.last.to) + (p.last.days ? ' (' + p.last.days + ' days)' : '') + ' · ' + lsTag(p.last.ls) : 'No earlier vacation recorded';
-  const nx = p.next ? 'Next eligible: <b>' + niceDY(p.next) + '</b>' + (p.earned !== '' && !p.cur && !p.plan ? ' · earned so far ' + p.earned + ' days' : '') : '<b style="color:#B26A00">Tap to set the joining date</b>';
+  const nx = p.next ? 'Next eligible: <b>' + niceDY(p.next) + '</b>' + (p.earned !== '' && !p.cur && !p.plan ? ' · earned so far ' + p.earned + ' days' + (p.left ? ' + ' + p.left + ' carried' : '') : '') : '<b style="color:#B26A00">Tap to set the joining date</b>';
+  const bal = p.left > 0 ? '<div style="color:#B26A00">⏸ <b>' + p.left + ' day(s) left</b> of this vacation year – can be taken in parts before ' + niceDY(p.due) + '; not taken by then → added to the next vacation</div>' : '';
   return '<div style="padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer" onclick="vacOpen(' + i + ')"><b>' + av(p.name) + esc(p.name) + '</b> ' + (p.shift ? '<span class="hint">' + esc(p.shift) + '</span> ' : '') +
-    '<span style="color:' + st[1] + ';font-weight:bold">' + st[0] + '</span>' + (line ? '<div>' + line + '</div>' : '') +
+    '<span style="color:' + st[1] + ';font-weight:bold">' + st[0] + '</span>' + (line ? '<div>' + line + '</div>' : '') + bal +
     '<div class="hint">' + last + '<br>' + nx + (p.join ? ' · joined ' + niceDY(p.join) : '') + '</div></div>';
 }
 function vacOpen(i){
@@ -2506,7 +2507,7 @@ function vacOpen(i){
   ask({ title: '✈ ' + p.name, noYes: true, en: p.group + (p.next ? ' · next eligible ' + niceDY(p.next) : ''),
     html: '<div style="margin:8px 0"><b>Joining date:</b> ' + (p.join ? esc(niceDY(p.join)) : '<span class="hint">not set – Staff → 👤 Staff details</span>') + '</div>' +
       '<div style="margin:10px 0"><b>Vacations</b>' + hist + '</div>' +
-      '<div style="margin:10px 0"><b>Add a vacation</b> <span class="hint">(taken before the app, or for management)</span>' +
+      '<div style="margin:10px 0"><b>Add a vacation</b> <span class="hint">(taken before the app, or for management). Shorter than the days available? It is saved as Part 1 and the rest stays as balance.</span>' +
       '<div class="row" style="margin-top:4px"><span style="flex:1">First day<br><input id="vaF" type="date" style="width:100%"></span><span style="flex:1">Last day<br><input id="vaT" type="date" style="width:100%"></span></div>' +
       '<label style="display:flex;align-items:center;gap:8px;margin-top:6px"><input type="checkbox" id="vaP" class="chk"> Leave salary paid</label>' +
       '<input id="vaA" type="number" min="1" step="any" inputmode="decimal" placeholder="Leave salary amount (AED)" style="width:100%;margin-top:4px">' +

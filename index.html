@@ -136,6 +136,7 @@ button.wait{opacity:.5;filter:grayscale(1);cursor:progress;pointer-events:none}
   <button id="lo" class="hidden" onclick="logout()">Log out</button>
   <button id="bell" class="hidden" onclick="ntOpen()">🔔<span id="ntN" class="apb"></span></button>
   <button id="myd" class="hidden" onclick="myOpen()">👤 My profile</button>
+  <button id="mywk" class="hidden" onclick="myWork()">👷 My pay</button>
   <div class="sub" id="hdr">Enter your password</div>
   <div id="clock">--:--:--</div>
   <div id="today" class="sub" style="font-size:15px;opacity:1"></div>
@@ -518,7 +519,7 @@ function doLogin(auto){
     $('login').classList.add('hidden');
     if (r.role === 'ADMIN') { $('adm').classList.remove('hidden'); $('hdr').textContent = r.name || 'Admin'; admTabs(r.tabs); mkFold(); loadStaff(); if (tabOk('appr')) apLoad(); pg('dash'); }
     else if (r.role === 'WORKER') { $('wrk').classList.remove('hidden'); $('hdr').textContent = 'Hello ' + r.name; wkLoad(); }
-    else { $('sup').classList.remove('hidden'); if (r.roster) render(r.roster); else refresh(); getLoc(() => {}, true); }   // ask location permission early
+    else { $('sup').classList.remove('hidden'); if (r.roster) render(r.roster); else refresh(); getLoc(() => {}, true); if (r.self) $('mywk').classList.remove('hidden'); }   // ask location permission early
   }, e => { PIN = ''; $('login').classList.remove('hidden'); $('hdr').textContent = 'Enter your password'; if (auto) { sesClear(); $('pin').value = ''; } toast(e, false); });
 }
 $('pin').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
@@ -1939,8 +1940,16 @@ function ntOldDraw(){
   ask({ title: '📜 Older notifications', noYes: true, en: l.length ? 'From 5 to 60 days ago.' : 'No older notifications (5 to 60 days ago).',
         html: l.map((x, k) => ntLine(x, k, true)).join('') + '<button class="grey" style="width:100%;margin-top:10px" onclick="ntOpen()">⬅ Last 5 days</button>' });
 }
+/** 👷 My pay (Haroon 30 Nov): a supervisor who is also a worker opens his own page – payslip, salary slip to sign, leave – with the same login. */
+function myWork(open){
+  const on = open === true || $('wrk').classList.contains('hidden'); window._myw = on;
+  $('sup').classList.toggle('hidden', on); $('wrk').classList.toggle('hidden', !on);
+  $('mywk').textContent = on ? '← Supervisor page' : '👷 My pay';
+  if (on) { $('wkB').innerHTML = 'Loading…'; wkLoad(); } else refresh();
+}
 function ntGo(p){
   $('modal').style.display = 'none';
+  if (p === 'me') { if (window._role === 'SUP') myWork(true); else if (window._role === 'WORKER') wkLoad(); return; }
   if (window._role === 'ADMIN') { if (p && !/^sig:/.test(p)) pg(p); }
   else if (window._role === 'WORKER') wkLoad();
   else if (/^sig:/.test(p || '')) call('getRoster', [PIN], d => { render(d); sigGo(p.slice(4)); });
@@ -2364,7 +2373,7 @@ function docTake(inp){
     }
     if (out.length >= 550000) { toast('Photo too large – try again', false); return; }
     toast('Uploading certificate…', true);
-    if (window._role === 'WORKER') { call('myLeaveDoc', [PIN, p.from, p.code, out], v => { wkDraw(v); toast('Document sent – your supervisor and the office are told', true); }); return; }
+    if (window._role === 'WORKER' || window._myw) { call('myLeaveDoc', [PIN, p.from, p.code, out], v => { wkDraw(v); toast('Document sent – your supervisor and the office are told', true); }); return; }
     call('addLeaveDoc', [PIN, p.name, p.from, p.code, out], r => { toast('Certificate saved for ' + p.name, true); if (r && r.list) render(r); else if (p.hr) hrDay(window._hsDay); else apLoad(); });
   };
   img.onerror = () => toast('Could not read the photo', false);

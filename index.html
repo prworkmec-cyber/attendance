@@ -16,8 +16,9 @@
   body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:#1F2937}
   header{background:var(--blue);color:#fff;padding:14px 16px;position:relative}
   #bell{position:absolute;top:54px;right:12px;background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:6px 12px;font-size:16px}
-  .nt{padding:8px 4px;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer} .nt.u{background:#EFF6FF;font-weight:bold} .nt .hint{margin:2px 0 0;font-weight:normal}
-  .nt .t1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nt{padding:9px 6px;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer} .nt.u{background:#EFF6FF;box-shadow:inset 3px 0 0 #1F6FB2} .nt .hint{margin:2px 0 0;font-weight:normal}
+  .nt .t1{font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .nt .t2{color:#6B7280;font-size:13px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nt .tm{color:#6B7280;font-size:12px;white-space:nowrap} .ntd{font-weight:bold;font-size:12px;letter-spacing:.5px;text-transform:uppercase;color:#6B7280;margin:14px 0 2px;padding-bottom:3px;border-bottom:2px solid var(--line)}
   .av{width:24px;height:24px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px;display:inline-block;flex:none}
   .av.b{width:34px;height:34px}
   .avi{background:#DCE6F2;color:#1F4E78;font-size:10px;font-weight:bold;line-height:24px;text-align:center;font-style:normal}
@@ -183,8 +184,9 @@ button.wait{opacity:.5;filter:grayscale(1);cursor:progress;pointer-events:none}
       <div id="lvsL" style="margin-top:8px">Loading…</div>
     </div>
     <div class="card" data-pg="hr">
-      <div class="row"><b style="flex:1" id="hrT">Payroll</b><button class="pri sm" onclick="payOpen()">💰 Payday &amp; slips</button> <button class="grey sm" onclick="hrUpd()">⟳ Update now</button></div>
-      <div class="hint">Slips update by themselves every morning at 08:00. Tap a worker to open his payslip.</div>
+      <div class="row"><b style="flex:1" id="hrT">Payroll</b><button class="grey sm" onclick="hrUpd()">⟳ Update</button></div>
+      <div class="row" style="margin:8px 0;gap:8px"><button class="pri" style="flex:1" onclick="stOpen()">📊 Statements</button><button class="pri" style="flex:1" onclick="payOpen()">✍ Salary slips</button></div>
+      <div class="hint">Tap a worker to open his payslip.</div>
       <div id="hrL" style="margin-top:8px"></div>
     </div>
     <div class="card" data-pg="dash"><div id="dsB">Loading…</div></div>
@@ -646,34 +648,43 @@ function tgTest(){ call('tgTest', [PIN], m => toast(m, true)); }
 const hrAed = n => 'AED ' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 function hrLoad(){ call('hrMonth', [PIN], hrList); }
 /* ---- 💰 PAYDAY (Haroon 23 Nov): signed salary slips – archive for admins, print for accounts ---- */
-const PAYST = { Ready: ['Not started', '#6B7280'], Waiting: ['⏳ Waiting for signature', '#B26A00'], Signed: ['✅ Signed', '#2E7D32'], Disputed: ['⚠ Says NOT correct', '#C62828'] };
+const PAYST = { Ready: ['Not sent', '#6B7280'], Waiting: ['⏳ Waiting', '#B26A00'], Signed: ['✅ Signed', '#2E7D32'], Disputed: ['⚠ Not correct', '#C62828'] };
 function payOpen(){ call('payList', [PIN], payDraw); }
+/** ✍ Salary slips (Haroon 1 Dec): per month – send to sign (cash / bank), follow the signatures, print. */
 function payDraw(r){
   window._pay = r;
   const st = x => { const k = PAYST[x.status] || [x.status, '#C62828']; return '<span style="color:' + k[1] + ';font-weight:600">' + esc(k[0]) + '</span>'; };
-  const q = v => esc(JSON.stringify(v)).replace(/"/g, '&quot;');
-  $('hrB').innerHTML = '<div class="row" style="margin-bottom:6px"><button class="grey sm" onclick="hrClose()">← Back</button><b style="flex:1;font-size:17px">💰 Payday &amp; salary slips</b></div>' +
-    '<div class="card"><div class="hint">When a month closes (on the 1st) every worker\'s slip is kept here. Press <b>Payday</b> when you pay: workers with a PIN sign on their own phone; the others appear on their supervisor\'s card (✍ Sign salary slip). You can also take the signature here. A worker can download his signed slip one time; the archive stays here for admins.</div>' +
-    (r.main ? '<button class="grey sm" style="margin-top:6px" onclick="payTestGo()">🧪 Make a TEST copy from the current slips (' + esc(r.curLabel) + ')</button>' : '') + '</div>' +
-    (!r.months.length ? '<div class="card hint">No slips yet – the first are kept when ' + esc(r.curLabel || 'this month') + ' closes.</div>' :
-    r.months.map((M, mi) => { const n = k => M.rows.filter(x => x.status === k).length, ready = n('Ready'), signed = n('Signed');
-      return '<div class="card"><div class="row"><b style="flex:1">' + esc(M.label) + (M.rows.some(x => x.test) ? ' <span style="color:#C62828">(TEST)</span>' : '') + '</b><span class="hint">' + signed + ' signed · ' + n('Waiting') + ' waiting' + (n('Disputed') ? ' · ' + n('Disputed') + ' not correct' : '') + '</span></div>' +
-        (ready ? '<div class="row" style="margin:6px 0"><button class="in" style="flex:1" onclick="payStartGo(' + mi + ', \'Cash\')">💰 Payday – paid in cash</button><button class="grey" style="flex:1" onclick="payStartGo(' + mi + ', \'Bank\')">🏦 Payday – paid by bank (WPS)</button></div>' : '') +
-        '<div class="row" style="margin:6px 0;flex-wrap:wrap;gap:6px">' + (signed ? '<button class="grey sm" onclick="payPrintM(' + mi + ', true)">🖨 Print signed (' + signed + ')</button>' : '') +
-          '<button class="grey sm" onclick="payPrintM(' + mi + ', false)">🖨 Print all</button>' + (M.stmt ? '<a class="grey sm" style="padding:8px 9px;border-radius:8px;background:#6B7280;color:#fff;text-decoration:none" href="' + esc(M.stmt) + '" target="_blank">📊 Salary Statement (PDF)</a>' : '') + '</div>' +
-        '<table style="width:100%">' + M.rows.map(x => '<tr><td style="padding:5px 0;border-top:1px solid var(--line)">' + av(x.name) + '<b>' + esc(x.name) + '</b> · ' + aed(x.amt) + '<div>' + st(x) +
-          (x.status === 'Signed' ? ' <span class="hint">' + esc(x.by) + ' · ' + esc(x.at) + (x.dl ? ' · downloaded ' + esc(x.dl) : '') + '</span>' : '') + (x.status === 'Disputed' ? '<div class="hint">' + esc(x.note) + '</div>' : '') + '</div></td>' +
-          '<td style="text-align:right;white-space:nowrap;border-top:1px solid var(--line)"><button class="grey xs" onclick="payPrintGo([\'' + x.id + '\'])">🖨</button>' +
-          (/^(Waiting|Disputed)$/.test(x.status) ? ' <button class="out xs" onclick="paySignA(\'' + x.id + '\')">✍</button> <button class="grey xs" title="Send to supervisor" onclick="paySupGo(\'' + x.id + '\')">📤</button>' : '') +
-          (x.status === 'Disputed' ? ' <button class="grey xs" onclick="payReopenGo(\'' + x.id + '\')">↺ Checked</button>' : '') + '</td></tr>').join('') + '</table></div>'; }).join(''));
+  $('hrB').innerHTML = '<div class="row" style="margin-bottom:6px"><button class="grey sm" onclick="hrClose()">← Back</button><b style="flex:1;font-size:17px">✍ Salary slips</b></div>' +
+    (!r.months.length ? '<div class="card hint">No slips yet. They appear here when ' + esc(r.curLabel || 'the month') + ' closes.</div>' :
+    r.months.map((M, mi) => { const n = k => M.rows.filter(x => x.status === k).length, ready = n('Ready'), signed = n('Signed'), all = M.rows.length, pc = all ? Math.round(signed / all * 100) : 0;
+      return '<div class="card"><div class="row"><b style="flex:1;font-size:16px">' + esc(M.label) + (M.rows.some(x => x.test) ? ' <span style="color:#C62828">TEST</span>' : '') + '</b><b style="color:' + (signed === all ? '#2E7D32' : '#B26A00') + '">' + signed + ' / ' + all + ' signed</b></div>' +
+        '<div style="height:6px;background:var(--line);border-radius:3px;margin:6px 0"><div style="height:6px;width:' + pc + '%;background:#2E7D32;border-radius:3px"></div></div>' +
+        (ready ? '<div class="hint" style="margin:6px 0 4px"><b>Send the slips to sign.</b> How was this month paid?</div><div class="row" style="gap:8px"><button class="in" style="flex:1" onclick="payStartGo(' + mi + ', \'Cash\')">💵 Cash</button><button class="in" style="flex:1" onclick="payStartGo(' + mi + ', \'Bank\')">🏦 Bank (WPS)</button></div>' : '') +
+        '<div class="row" style="margin:8px 0;gap:6px"><button class="grey sm" onclick="payPrintM(' + mi + ', false)">🖨 Print all</button>' + (signed ? '<button class="grey sm" onclick="payPrintM(' + mi + ', true)">🖨 Print signed (' + signed + ')</button>' : '') + '</div>' +
+        '<table style="width:100%">' + M.rows.map(x => '<tr><td style="padding:6px 0;border-top:1px solid var(--line)">' + av(x.name) + '<b>' + esc(x.name) + '</b><div>' + st(x) + ' <span class="hint" style="white-space:nowrap">· ' + aed(x.amt) + '</span>' +
+          (x.status === 'Signed' ? ' <span class="hint">' + esc(x.at) + '</span>' : '') + (x.status === 'Disputed' ? '<div class="hint">' + esc(x.note) + '</div>' : '') + '</div></td>' +
+          '<td style="text-align:right;white-space:nowrap;border-top:1px solid var(--line)"><button class="grey xs" title="Print" onclick="payPrintGo([\'' + x.id + '\'])">🖨</button>' +
+          (/^(Waiting|Disputed)$/.test(x.status) ? ' <button class="out xs" title="Sign here" onclick="paySignA(\'' + x.id + '\')">✍</button> <button class="grey xs" title="Send to supervisor" onclick="paySupGo(\'' + x.id + '\')">📤</button>' : '') +
+          (x.status === 'Disputed' ? ' <button class="grey xs" onclick="payReopenGo(\'' + x.id + '\')">↺ Checked</button>' : '') + '</td></tr>').join('') + '</table></div>'; }).join('')) +
+    (r.main ? '<button class="grey sm" style="margin-top:4px" onclick="payTestGo()">🧪 Test copy of ' + esc(r.curLabel) + '</button>' : '');
   $('hrM').style.display = 'block';
 }
+/** 📊 Statements (Haroon 1 Dec): this month so far (live sheet) + every closed month's final PDF. */
+const STMT_URL = 'https://docs.google.com/spreadsheets/d/1opbKCPi4-CzS-F5wC_124J_s6CbdKu7jhOvrpEH7jfU/edit#gid=916700259';
+function stOpen(){ call('payList', [PIN], r => {
+  const ln = (t, sub, url, b) => '<a href="' + esc(url) + '" target="_blank" class="row" style="padding:12px 4px;border-top:1px solid var(--line);text-decoration:none;color:inherit"><span style="flex:1"><b>' + esc(t) + '</b><div class="hint">' + esc(sub) + '</div></span><span style="padding:6px 10px;border-radius:8px;background:#6B7280;color:#fff;font-size:13px">' + b + '</span></a>';
+  const done = r.months.filter(M => M.stmt);
+  $('hrB').innerHTML = '<div class="row" style="margin-bottom:6px"><button class="grey sm" onclick="hrClose()">← Back</button><b style="flex:1;font-size:17px">📊 Salary statements</b></div>' +
+    '<div class="card">' + (r.curLabel ? ln(r.curLabel, 'This month so far', STMT_URL, 'Open sheet') : '') +
+      (done.length ? done.map(M => ln(M.label, 'Final statement', M.stmt, '📄 PDF')).join('') : '<div class="hint" style="padding:10px 4px">Closed months appear here.</div>') + '</div>';
+  $('hrM').style.display = 'block';
+}); }
 const payRow = id => { for (const M of window._pay.months) { const x = M.rows.find(z => z.id === id); if (x) return Object.assign({ label: M.label }, x); } return null; };
-function payTestGo(){ ask({ title: '🧪 Test copy', yes: 'Make test copy', en: 'A TEST copy of the current slips (' + window._pay.curLabel + ') is made so you can try Payday. It is marked TEST and is replaced by the real slips when the month closes.' }, () => call('payTest', [PIN], payDraw)); }
+function payTestGo(){ ask({ title: '🧪 Test copy', yes: 'Make test copy', en: 'Makes a TEST copy of the ' + window._pay.curLabel + ' slips so you can try it. Workers are not told. The real slips replace it at the month close.' }, () => call('payTest', [PIN], payDraw)); }
 function payStartGo(mi, how){
   const M = window._pay.months[mi];
-  ask({ title: '💰 Payday – ' + M.label, yes: 'Start Payday', en: 'Start Payday for ' + M.label + ' – paid ' + (how === 'Cash' ? 'in CASH' : 'by BANK (WPS)') + '?\nWorkers with a PIN are told to sign in their app; the others go to their supervisor. The slip says: ' + (how === 'Cash' ? '"I received the above salary in cash".' : '"The salary is paid to my bank account (WPS)".') },
-    () => call('payStart', [PIN, M.m, how], r => { payDraw(r); toast('Payday started – signatures are being collected', true); }));
+  ask({ title: 'Send ' + M.label + ' slips to sign', yes: 'Send', en: 'Paid ' + (how === 'Cash' ? 'in CASH' : 'by BANK (WPS)') + '.\nWorkers sign on their phone; workers without the app sign with their supervisor.' },
+    () => call('payStart', [PIN, M.m, how], r => { payDraw(r); toast('Slips sent – waiting for signatures', true); }));
 }
 function payPrintM(mi, signedOnly){ const M = window._pay.months[mi]; payPrintGo(M.rows.filter(x => !signedOnly || x.status === 'Signed').map(x => x.id)); }
 function paySupGo(id){ const x = payRow(id); call('paySup', [PIN, id], r => { payDraw(r); toast(x.name + ': sent to his supervisor', true); }); }
@@ -711,7 +722,7 @@ function hrList(r){
       r.mg.map(x => '<tr class="w" onclick="hrMgOpen(\'' + esc(x.key) + '\')"><td>' + av(x.name) + esc(x.name) + (x.ded ? ' <span class="hint">−' + x.ded + '</span>' : '') + (x.bonus ? ' <span class="hint" style="color:#2E7D32">+' + x.bonus + '</span>' : '') + '</td><td class="r">–</td><td class="r">–</td><td class="r"><b>' + hrAed(x.gross) + '</b></td></tr>').join('') +
       '<tr><td colspan="3"><b>Total management</b></td><td class="r"><b>' + hrAed(r.mgTotal) + '</b></td></tr>' : '') + '</table>' +
     (r.closeOn ? '<div class="card" style="margin-top:12px;background:#F8FAFC"><b>📅 Month close</b>' +
-      '<div class="hint">' + esc(r.label) + ' closes by itself on ' + esc(r.closeOn) + ' at 07:00: the month is locked, requests still waiting become unpaid, a "' + esc(r.label) + '" tab is added to the Salary Statement, and the statement PDF + all payslips (Excel) are saved in Drive and emailed to ' + esc((r.mailTo || []).join(', ')) + '. Then the payslips move to the next month.' + (r.closed ? ' Last closed: ' + esc(r.closed) + '.' : '') + '</div>' +
+      '<div class="hint">Closes by itself on ' + esc(r.closeOn) + ' at 07:00 and emails the statement to the team.' + (r.closed ? ' Last closed: ' + esc(r.closed) + '.' : '') + '</div>' +
       '<div class="row"><button class="grey sm" onclick="hrPre()">Check before closing</button>' + (r.over ? '<button class="out sm" onclick="hrCloseNow(\'' + esc(r.label) + '\')">Close ' + esc(r.label) + ' now</button>' : '') + '</div></div>' : '');
 }
 function hrIxYes(i){
@@ -728,7 +739,7 @@ function hrIxNo(i){
 function hrPre(){ call('preCloseNow', [PIN], r => ask({ title: '📅 Before closing ' + monLbl(r.month), noYes: true, en: r.text })); }
 const monLbl = m => new Date(m + '-01T12:00:00').toLocaleString('en-GB', { month: 'long', year: 'numeric' });
 function hrCloseNow(lbl){
-  ask({ title: 'Close ' + lbl + ' now', warn: true, yes: 'Close month', en: 'The month is locked, the statement tab, PDF and Excel are made and emailed, and the payslips move to the next month. This takes about a minute and cannot be undone.' },
+  ask({ title: 'Close ' + lbl + ' now', warn: true, yes: 'Close month', en: 'Locks the month, makes the statement and emails it, then starts the next month. Takes about a minute and cannot be undone.' },
     () => { toast('Closing ' + lbl + '… please wait', true); call('closeMonthNow', [PIN], m => { toast(m, true); hrLoad(); }); });
 }
 function hrMgOpen(key){ call('hrMgSlip', [PIN, key], hrDraw); }
@@ -1874,15 +1885,32 @@ function ntPoll(){
   NT_T = setTimeout(ntPoll, 180000);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && /^T:/.test(PIN)) ntPoll(); });
-/* Bell (Haroon 15 Nov): one short line per notice, tap = full text; last 5 days only, older ones on request. */
-const ntLine = (x, k, old) => '<div class="nt' + (x.unread ? ' u' : '') + '" onclick="ntShow(' + k + ',' + (old ? 1 : 0) + ')"><div class="t1">' + esc(x.text) + '</div><div class="hint">' + esc(x.when) + ' · tap to read</div></div>';
+/* Bell (Haroon 1 Dec): bold headline + one short grey line + time, grouped by day (Today / Yesterday / date). Tap = full text. */
+function ntSplit(t){
+  t = String(t || '').trim(); let m;
+  if ((m = /^Admin \((.+?)\): (.+?) → (PAID|UNPAID)$/.exec(t))) return ['📋 Leave ' + m[3], m[2] + ' · by ' + m[1]];
+  if ((m = /^(.+?): (.+?) – waiting for your approval$/.exec(t))) return ['🕓 Approval needed', m[2] + ' · from ' + m[1]];
+  if ((m = /^⏰ \d+ approval\(s\) waiting more than a day: (.+)$/.exec(t))) return ['⏰ Approval waiting over a day', m[1]];
+  if ((m = /^⏰ .*no check-out \(\d+\): (.+?)\./.exec(t))) return ['⏰ Missing check-out', m[1]];
+  if ((m = /^✍ (.+?): (.+?) signed (.+)$/.exec(t))) return ['✍ ' + m[2] + ' signed', m[3] + ' · with ' + m[1]];
+  let best = -1, cut = 0;
+  ['\n', '. ', ': ', ' – '].forEach(z => { const i = t.indexOf(z); if (i >= 6 && i <= 70 && (best < 0 || i < best)) { best = i; cut = z.length; } });
+  return best < 0 ? [t, ''] : [t.slice(0, best), t.slice(best + cut).replace(/\s+/g, ' ').trim()];
+}
+const ntDay = at => { const d = new Date(at), t = new Date(), y = new Date(t.getTime() - 864e5), same = (a, b) => a.toDateString() === b.toDateString();
+  return same(d, t) ? 'Today' : same(d, y) ? 'Yesterday' : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); };
+const ntTime = at => new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const ntLine = (x, k, old) => { const h = ntSplit(x.text);
+  return '<div class="nt' + (x.unread ? ' u' : '') + '" onclick="ntShow(' + k + ',' + (old ? 1 : 0) + ')"><div class="row" style="gap:8px"><div class="t1" style="flex:1">' + esc(h[0]) + '</div><span class="tm">' + ntTime(x.at) + '</span></div>' +
+    (h[1] ? '<div class="t2">' + esc(h[1]) + '</div>' : '') + '</div>'; };
+const ntList = (l, old) => { let day = ''; return l.map((x, k) => { const d = ntDay(x.at); return (d !== day ? (day = d, '<div class="ntd">' + d + '</div>') : '') + ntLine(x, k, old); }).join(''); };
 function ntOpen(){
   call('notifications', [PIN], r => {
     window._nt = r;
     const go = p => '<div class="nt" onclick="ntGo(\'' + esc(p.page || '') + '\')">';
     ask({ title: '🔔 Notifications', noYes: true, en: r.todo.length || r.items.length ? '' : 'Nothing new in the last 5 days.',
-          html: (r.todo.length ? '<div style="font-weight:bold;margin:4px 0">Needs attention</div>' + r.todo.map(t => go(t) + '⚠ ' + esc(t.text) + '</div>').join('') : '') +
-                (r.items.length ? '<div style="font-weight:bold;margin:12px 0 4px">Last 5 days</div>' + r.items.map((x, k) => ntLine(x, k)).join('') : '') +
+          html: (r.todo.length ? '<div class="ntd" style="color:#C62828">Needs attention</div>' + r.todo.map(t => go(t).replace('class="nt"', 'class="nt" style="border-left:4px solid #C62828;padding-left:8px"') + '<div class="t1">⚠ ' + esc(t.text) + '</div></div>').join('') : '') +
+                (r.items.length ? ntList(r.items) : '') +
                 '<button class="grey" style="width:100%;margin-top:10px" onclick="ntOld()">📜 Older notifications</button>' + pushBox() });
     $('ntN').textContent = r.todo.reduce((a, t) => a + t.n, 0) || '';
     call('notifSeen', [PIN], () => {}, () => {});
@@ -1928,16 +1956,16 @@ function pushAuto(){ if (pushOk() && Notification.permission === 'granted') push
 function pushTest(){ call('pushTest', [PIN], () => toast('Test sent – it should pop up in a few seconds', true)); }
 function ntShow(k, old){
   const x = (old ? window._ntOld : window._nt.items)[k], wk = window._role === 'WORKER';
-  ask({ title: '🔔 ' + x.when, yes: x.page && !wk ? (/^sig:/.test(x.page) && window._role !== 'ADMIN' ? '✍ Open signature pad' : 'Open ➜') : 'Close', en: x.text,
-        html: (x.by && !wk ? '<div class="hint" style="margin-top:6px">From: ' + esc(String(x.by).replace(/^Admin \((.*)\)$/, '$1')) + '</div>' : '') +
+  ask({ title: ntSplit(x.text)[0], yes: x.page && !wk ? (/^sig:/.test(x.page) && window._role !== 'ADMIN' ? '✍ Open signature pad' : 'Open ➜') : 'Close', en: x.text,
+        html: '<div class="hint" style="margin-top:6px">' + esc(ntDay(x.at) + ', ' + ntTime(x.at)) + '</div>' + (x.by && !wk ? '<div class="hint" style="margin-top:2px">From: ' + esc(String(x.by).replace(/^Admin \((.*)\)$/, '$1')) + '</div>' : '') +
               '<button class="grey" style="width:100%;margin-top:8px" onclick="' + (old ? 'ntOldDraw()' : 'ntOpen()') + '">⬅ Back to the list</button>' },
     () => { if (x.page && !wk) ntGo(x.page); });
 }
 function ntOld(){ call('notifOld', [PIN], l => { window._ntOld = l; ntOldDraw(); }); }
 function ntOldDraw(){
   const l = window._ntOld || [];
-  ask({ title: '📜 Older notifications', noYes: true, en: l.length ? 'From 5 to 60 days ago.' : 'No older notifications (5 to 60 days ago).',
-        html: l.map((x, k) => ntLine(x, k, true)).join('') + '<button class="grey" style="width:100%;margin-top:10px" onclick="ntOpen()">⬅ Last 5 days</button>' });
+  ask({ title: '📜 Older notifications', noYes: true, en: l.length ? '' : 'Nothing older (up to 60 days).',
+        html: ntList(l, true) + '<button class="grey" style="width:100%;margin-top:10px" onclick="ntOpen()">⬅ Last 5 days</button>' });
 }
 /** 👷 My pay (Haroon 30 Nov): a supervisor who is also a worker opens his own page – payslip, salary slip to sign, leave – with the same login. */
 function myWork(open){

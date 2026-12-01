@@ -663,7 +663,7 @@ function payDraw(r){
         '<div class="row" style="margin:8px 0;gap:6px"><button class="grey sm" onclick="payPrintM(' + mi + ', false)">🖨 Print all</button>' + (signed ? '<button class="grey sm" onclick="payPrintM(' + mi + ', true)">🖨 Print signed (' + signed + ')</button>' : '') + '</div>' +
         '<table style="width:100%">' + M.rows.map(x => '<tr><td style="padding:6px 0;border-top:1px solid var(--line)">' + av(x.name) + '<b>' + esc(x.name) + '</b><div>' + st(x) + ' <span class="hint" style="white-space:nowrap">· ' + aed(x.amt) + '</span>' +
           (x.status === 'Signed' ? ' <span class="hint">' + esc(x.at) + '</span>' : '') + (x.status === 'Disputed' ? '<div class="hint">' + esc(x.note) + '</div>' : '') + '</div></td>' +
-          '<td style="text-align:right;white-space:nowrap;border-top:1px solid var(--line)"><button class="grey xs" title="Print" onclick="payPrintGo([\'' + x.id + '\'])">🖨</button>' +
+          '<td style="text-align:right;white-space:nowrap;border-top:1px solid var(--line)"><button class="grey xs" title="View" onclick="payView(\'' + x.id + '\')">👁</button> <button class="grey xs" title="Print" onclick="payPrintGo([\'' + x.id + '\'])">🖨</button>' +
           (/^(Waiting|Disputed)$/.test(x.status) ? ' <button class="out xs" title="Sign here" onclick="paySignA(\'' + x.id + '\')">✍</button> <button class="grey xs" title="Send to supervisor" onclick="paySupGo(\'' + x.id + '\')">📤</button>' : '') +
           (x.status === 'Disputed' ? ' <button class="grey xs" onclick="payReopenGo(\'' + x.id + '\')">↺ Checked</button>' : '') + '</td></tr>').join('') + '</table></div>'; }).join('')) +
     (r.main ? '<button class="grey sm" style="margin-top:4px" onclick="payTestGo()">🧪 Test copy of ' + esc(r.curLabel) + '</button>' : '');
@@ -722,7 +722,8 @@ function hrList(r){
       r.mg.map(x => '<tr class="w" onclick="hrMgOpen(\'' + esc(x.key) + '\')"><td>' + av(x.name) + esc(x.name) + (x.ded ? ' <span class="hint">−' + x.ded + '</span>' : '') + (x.bonus ? ' <span class="hint" style="color:#2E7D32">+' + x.bonus + '</span>' : '') + '</td><td class="r">–</td><td class="r">–</td><td class="r"><b>' + hrAed(x.gross) + '</b></td></tr>').join('') +
       '<tr><td colspan="3"><b>Total management</b></td><td class="r"><b>' + hrAed(r.mgTotal) + '</b></td></tr>' : '') + '</table>' +
     (r.closeOn ? '<div class="card" style="margin-top:12px;background:#F8FAFC"><b>📅 Month close</b>' +
-      '<div class="hint">Closes by itself on ' + esc(r.closeOn) + ' at 07:00 and emails the statement to the team.' + (r.closed ? ' Last closed: ' + esc(r.closed) + '.' : '') + '</div>' +
+      (r.closed ? '<div style="margin-top:4px">✅ ' + esc(r.closed) + ' – closed</div>' : '') +
+      '<div style="margin-top:2px">⏳ ' + esc(r.label) + ' – closes on ' + esc(r.closeOn) + ' at 07:00</div>' +
       '<div class="row"><button class="grey sm" onclick="hrPre()">Check before closing</button>' + (r.over ? '<button class="out sm" onclick="hrCloseNow(\'' + esc(r.label) + '\')">Close ' + esc(r.label) + ' now</button>' : '') + '</div></div>' : '');
 }
 function hrIxYes(i){
@@ -759,6 +760,31 @@ function hrMgDraw(s){
   $('hrM').style.display = 'block'; $('hrM').scrollTop = 0;
 }
 function hrOpen(name){ window._hsEdit = false; call('hrSlip', [PIN, name], hrDraw); }
+/** 📜 One worker's earlier salary slips (Haroon 1 Dec): every closed month, signed or not – view or print. */
+function hrPast(){
+  const s = window._hs;
+  call('payList', [PIN], r => {
+    window._pay = r;
+    const l = []; r.months.forEach(M => M.rows.forEach(x => { if (x.name === s.name && !x.test) l.push(Object.assign({ label: M.label }, x)); }));
+    const st = x => { const k = PAYST[x.status] || [x.status, '#C62828']; return '<span style="color:' + k[1] + ';font-weight:600">' + esc(k[0]) + '</span>'; };
+    $('hrB').innerHTML = '<div class="row" style="margin-bottom:6px"><button class="grey sm" onclick="hrDraw(window._hs)">← Payslip</button><b style="flex:1;font-size:17px">📜 ' + av(s.name) + esc(s.name) + '</b></div>' +
+      '<div class="card">' + (l.length ? l.map(x => '<div class="row" style="padding:10px 0;border-top:1px solid var(--line);align-items:center"><span style="flex:1"><b>' + esc(x.label) + '</b> <span class="hint">· ' + aed(x.amt) + '</span><div>' + st(x) +
+          (x.status === 'Signed' ? ' <span class="hint">' + esc(x.at) + '</span>' : '') + '</div></span>' +
+          '<button class="grey xs" onclick="payView(\'' + x.id + '\')">👁 View</button> <button class="grey xs" onclick="payPrintGo([\'' + x.id + '\'])">🖨</button></div>').join('')
+        : '<div class="hint">No earlier slips yet. They appear here after each month closes.</div>') + '</div>';
+    $('hrM').scrollTop = 0;
+  });
+}
+/** Show a slip on the screen (same page as the print). */
+function payView(id){
+  call('payPrint', [PIN, [id]], html => {
+    const o = document.createElement('div');
+    o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;flex-direction:column;padding:10px;box-sizing:border-box';
+    o.innerHTML = '<div class="row" style="gap:8px;margin-bottom:8px"><button class="grey" style="flex:1" onclick="this.closest(\'div[style*=fixed]\').remove()">✕ Close</button><button class="pri" style="flex:1" onclick="payPrintGo([\'' + id + '\'])">🖨 Print</button></div>';
+    const f = document.createElement('iframe'); f.style.cssText = 'flex:1;width:100%;border:0;border-radius:8px;background:#fff'; f.srcdoc = html;
+    o.appendChild(f); document.body.appendChild(o);
+  });
+}
 function hrClose(){ $('hrM').style.display = 'none'; hrLoad(); }
 function hrDraw(s){
   window._hs = s;
@@ -773,6 +799,7 @@ function hrDraw(s){
   const line = (a, b) => '<tr><td>' + a + '</td><td>' + b + '</td></tr>';
   $('hrB').innerHTML =
     '<div class="row" style="margin-bottom:6px"><button class="grey sm" onclick="hrClose()">← Back</button><b style="flex:1;font-size:17px">' + av(s.name) + esc(s.name) + '</b><span class="hint">' + esc(s.label) + '</span></div>' +
+    '<button class="pri" style="width:100%;margin-bottom:8px" onclick="hrPast()">📜 Previous salary slips</button>' +
     '<div class="card"><div>' + esc(s.full) + ' · ' + esc(s.desig) + ' · ' + esc(s.id) + '</div><div class="hint">Basic ' + hrAed(s.basic) + (s.cur ? ' · salary from ' + esc(s.cur.m) : '') + '</div>' +
       '<div class="cal">' + ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(x => '<div class="h">' + x + '</div>').join('') + cells.join('') + '</div>' +
       '<div class="hint">P = full day · number = paid hours · H = Sunday · L = unpaid · +n = overtime · yellow = has a note · purple = changed by admin. Tap a day to see or change it.</div></div>' +

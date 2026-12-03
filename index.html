@@ -2123,9 +2123,20 @@ function myDraw(r){
         (d.other ? '<b>➕ Other document</b><input class="myL" placeholder="Name (e.g. Labour card)" style="width:100%;margin-top:4px">'
                  : '<b>' + esc(d.doc) + '</b> <span class="hint">' + (d.no || d.exp ? 'on record: ' + esc(d.no || '–') + (d.exp ? ' · exp ' + esc(niceDY(d.exp)) : '') : 'nothing on record') + '</span>' + (d.fl || []).map(f => '<div class="hint" style="margin:2px 0">📄 ' + esc(f.name) + ' · ' + esc(niceDY(f.at)) + ' <a href="#" onclick="call(\'myDocGet\', [PIN, \'' + f.id + '\'], fileShow);return false">👁 View</a></div>').join('')) +
         '<div class="row" style="margin-top:4px"><input class="myN" placeholder="Number" value="' + esc(d.no || '') + '" style="flex:1;min-width:120px"><input class="myE" type="date" value="' + esc(d.exp || '') + '" style="flex:1" title="Expiry date"></div>' +
-        '<label class="grey sm" style="display:inline-block;margin-top:6px;padding:5px 10px;border-radius:8px;background:#6B7280;color:#fff;cursor:pointer;font-size:13px">📷 Photo / PDF<input class="myF" type="file" accept="image/*,application/pdf" style="display:none" onchange="this.parentNode.nextElementSibling.textContent = this.files[0] ? \'✓ \' + this.files[0].name : \'\'"></label> <span class="hint"></span></div>').join('') +
+        (TWO_SIDE[d.doc] ? myPick('myF', '📷 Front') + ' ' + myPick('myF2', '📷 Back') + '<div class="hint">Both sides needed (or one PDF with both pages).</div>' : myPick('myF', '📷 Photo / PDF')) + '</div>').join('') +
       '<button class="pri" style="width:100%;margin-top:6px" onclick="mySendAll()">📤 Save / send all</button>' +
       (r.reqs.length ? '<div style="margin-top:12px"><b>Sent by me</b>' + r.reqs.map(x => '<div class="wrow"><span>' + esc(x.doc) + (x.no ? ' ' + esc(x.no) : '') + (x.exp ? ' · exp ' + esc(niceDY(x.exp)) : '') + '<br><span class="hint">' + esc(x.at) + (x.file ? ' · <a href="#" onclick="call(\'docReqFile\', [PIN, \'' + x.id + '\'], fileShow);return false">👁 View</a>' : '') + '</span></span><span>' + st(x) + '</span></div>').join('') + '</div>' : '') });
+}
+/* 🪪 Emirates ID has two sides (Haroon 3 Dec): two photos are joined into one picture – front on top, back below. */
+const TWO_SIDE = { 'Emirates ID': 1 };
+const myPick = (cls, lbl) => '<label class="grey sm" style="display:inline-block;margin-top:6px;padding:5px 10px;border-radius:8px;background:#6B7280;color:#fff;cursor:pointer;font-size:13px">' + lbl + '<input class="' + cls + '" type="file" accept="image/*,application/pdf" style="display:none" onchange="this.parentNode.nextElementSibling.textContent = this.files[0] ? \'✓ \' + this.files[0].name : \'\'"></label><span class="hint" style="margin:0 6px"></span>';
+const imgOf = f => new Promise((ok, no) => { const img = new Image(), url = URL.createObjectURL(f); img.onload = () => { URL.revokeObjectURL(url); ok(img); }; img.onerror = () => no('Could not read ' + f.name); img.src = url; });
+async function twoSides(a, b){
+  const A = await imgOf(a), B = await imgOf(b), W = Math.min(1400, Math.max(A.width, B.width)), h = i => Math.round(i.height * W / i.width), gap = 24;
+  const c = document.createElement('canvas'); c.width = W; c.height = h(A) + gap + h(B);
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+  x.drawImage(A, 0, 0, W, h(A)); x.drawImage(B, 0, h(A) + gap, W, h(B));
+  return c.toDataURL('image/jpeg', 0.8);
 }
 const fileData = f => new Promise((ok, no) => {
   if (!f) { ok(''); return; }
@@ -2140,9 +2151,17 @@ async function mySendAll(){
   try {
     for (const el of document.querySelectorAll('.mydr')) {
       const d = docs[Number(el.dataset.k)], doc = d.other ? el.querySelector('.myL').value.trim() : d.doc, no = el.querySelector('.myN').value.trim(), exp = el.querySelector('.myE').value, f = el.querySelector('.myF').files[0];
-      if (!f && no === (d.no || '') && exp === (d.exp || '')) continue;   // nothing new for this document
+      const b = el.querySelector('.myF2') ? el.querySelector('.myF2').files[0] : null;
+      if (!f && !b && no === (d.no || '') && exp === (d.exp || '')) continue;   // nothing new for this document
       if (!doc) { toast('Write the name of the other document', false); return; }
-      items.push({ doc: doc, no: no, exp: exp, data: await fileData(f), file: f ? f.name : '' });
+      let data = '';
+      if (TWO_SIDE[doc] && (f || b)) {
+        const one = f || b, pdf = one.type === 'application/pdf';
+        if (f && b) { if (f.type === 'application/pdf' || b.type === 'application/pdf') { toast(doc + ': use two photos (front and back), or one PDF with both pages', false); return; } data = await twoSides(f, b); }
+        else if (pdf) data = await fileData(one);
+        else { toast(doc + ': add the ' + (f ? 'BACK' : 'FRONT') + ' side too', false); return; }
+      } else data = await fileData(f);
+      items.push({ doc: doc, no: no, exp: exp, data: data, file: f ? f.name : b ? b.name : '' });
     }
   } catch (e) { toast(String(e), false); return; }
   const me = r.me || {}, det = { email: $('myEm').value.trim(), mobile: $('myMo').value.trim(), home: $('myHo').value.trim(), photo: window._myPh || '', thumb: window._myPh ? window._myTh || '' : '' };

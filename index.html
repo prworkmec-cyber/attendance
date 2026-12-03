@@ -230,12 +230,19 @@ button.wait{opacity:.5;filter:grayscale(1);cursor:progress;pointer-events:none}
       </div>
       <button class="pri" style="width:100%;margin-top:8px" onclick="addW()">Add worker + create payslip</button>
     </div>
-    <div class="card" data-pg="att"><div class="row">
+    <div class="card" data-pg="att"><div class="row" style="flex-wrap:wrap;gap:6px">
       <button id="swOne" class="grey" style="flex:1" onclick="attMode('one')">▸ One worker</button>
       <button id="swBulk" class="grey" style="flex:1" onclick="attMode('bulk')">▸ Whole shift (bulk)</button>
       <button id="swPen" class="grey" style="flex:1" onclick="attMode('pen')">▸ Penalty</button>
       <button id="swWarn" class="grey" style="flex:1" onclick="attMode('warn')">▸ Warnings</button>
+      <button id="swAct" class="grey" style="flex:1" onclick="attMode('act')">▸ App record</button>
     </div></div>
+    <div class="card" data-pg="att" id="attAct">
+      <b>📜 App record</b>
+      <div class="hint">What really happened on the phones: who opened the app, every check-in / check-out with its exact time, and any error. A tap made without internet shows its real tap time.</div>
+      <div class="row" style="margin-top:8px;gap:6px"><input type="date" id="acDay" style="flex:1" onchange="acLoad()"><select id="acWho" style="flex:1" onchange="acLoad()"><option value="">Everyone</option></select></div>
+      <div id="acL" style="margin-top:8px"></div>
+    </div>
     <div class="card" data-pg="att" id="attOne">
       <b>Admin attendance – add / correct (no location check)</b>
       <div class="hint">For outside work, missed punches or disputes. Saved under your admin name with your note. Night shift: times after midnight (e.g. 04:00) count on the next morning.</div>
@@ -2147,14 +2154,24 @@ function liveDraw(r){
       '<table style="width:100%;margin-top:4px">' + s.list.map(x => '<tr><td>' + av(x.name) + esc(x.name) + '</td><td style="text-align:right">' + tag(x) + '</td></tr>').join('') + '</table></div>';
   }).join('');
 }
+/* 📜 App record (Haroon 3 Dec) – admins only */
+function acLoad(){
+  $('acL').innerHTML = 'Loading…';
+  call('actList', [PIN, $('acDay').value, $('acWho').value], r => {
+    const w = $('acWho').value; $('acWho').innerHTML = '<option value="">Everyone</option>' + r.people.map(p => '<option' + (p === w ? ' selected' : '') + '>' + esc(p) + '</option>').join('');
+    $('acL').innerHTML = !r.rows.length ? '<div class="hint">Nothing recorded for this day.</div>' : '<table style="width:100%;font-size:13px">' + r.rows.map(x => '<tr><td style="white-space:nowrap;vertical-align:top;padding:4px 6px 4px 0;border-top:1px solid var(--line)"><b>' + esc(x.t.slice(0, 5)) + '</b><span class="hint">' + esc(x.t.slice(5)) + '</span></td><td style="padding:4px 0;border-top:1px solid var(--line)"><b>' + esc(x.who) + '</b> · ' + esc(x.what) +
+      (x.tap ? '<div style="color:#B26A00">📶 tapped ' + esc(x.tap) + '</div>' : '') + (x.res !== 'OK' ? '<div style="color:#C62828">' + esc(x.res) + '</div>' : '') + '</td></tr>').join('') + '</table>';
+  });
+}
 /* attendance page: open one section at a time (tap again to close) */
 let ATT = '';
 function attMode(m){ ATT = ATT === m ? '' : m; attShow(); }
 function attShow(){
   if (ATT === 'warn') wnLoad();
+  if (ATT === 'act') { if (!$('acDay').value) $('acDay').value = dubaiNow().toISOString().slice(0, 10); acLoad(); }
   if (ATT === 'pen' && !$('pnDate').value) $('pnDate').value = dubaiNow().toISOString().slice(0, 10);
   if (ATT === 'pen') pnHist();
-  [['one', 'attOne', 'swOne', 'One worker'], ['bulk', 'attBulk', 'swBulk', 'Whole shift (bulk)'], ['pen', 'attPen', 'swPen', 'Penalty'], ['warn', 'attWarn', 'swWarn', 'Warnings']].forEach(([m, card, btn, txt]) => {
+  [['one', 'attOne', 'swOne', 'One worker'], ['bulk', 'attBulk', 'swBulk', 'Whole shift (bulk)'], ['pen', 'attPen', 'swPen', 'Penalty'], ['warn', 'attWarn', 'swWarn', 'Warnings'], ['act', 'attAct', 'swAct', 'App record']].forEach(([m, card, btn, txt]) => {
     $(card).style.display = ATT === m ? '' : 'none';
     $(btn).className = ATT === m ? 'pri' : 'grey';
     $(btn).textContent = (ATT === m ? '▾ ' : '▸ ') + txt;

@@ -1577,14 +1577,36 @@ function navTick(){
   const sig = JSON.stringify([it, act]); if (sig === NAVSIG) return; NAVSIG = sig;
   $('navIn').innerHTML = it.map(x => '<button class="' + (x[0] === act ? 'on' : '') + '" onclick="' + x[3] + '"><i>' + x[1] + '</i>' + esc(x[2]) + (x[4] && x[4] !== '0' ? '<span class="nb">' + esc(x[4]) + '</span>' : '') + '</button>').join('');
 }
+/** Close every open window (pop-ups, payslip page, viewers) so the page underneath is seen. */
+function navClose(){
+  ['modal', 'sigM', 'rcM', 'wlM', 'docM', 'evM', 'hrM', 'navM'].forEach(id => { if ($(id)) $(id).style.display = 'none'; });
+  document.querySelectorAll('.fv, div[style*="z-index: 9999"]').forEach(e => e.remove());
+}
 function navGo(k){
-  const adm = !$('adm').classList.contains('hidden');
+  const adm = !$('adm').classList.contains('hidden'), sup = !$('sup').classList.contains('hidden');
+  if (k === 'menu') { navMenu(); return; }
+  navClose();
   if (k === 'home' && adm) pg('dash');
   if (k === 'appr') pg('appr');
-  if (k === 'home' && !adm && !$('sup').classList.contains('hidden') && typeof refresh === 'function') refresh();
-  window.scrollTo({ top: k === 'menu' ? $('tabs').getBoundingClientRect().top + window.scrollY - 10 : 0, behavior: 'smooth' });
+  if (k === 'home' && !hidB('mywk') && $('mywk').textContent.indexOf('←') === 0) myWork();   // supervisor: back from "My pay"
+  else if (k === 'home' && sup && typeof refresh === 'function') refresh();
+  window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0;
   NAVSIG = ''; navTick();
 }
+const hidB = id => !$(id) || $(id).classList.contains('hidden');
+/** ☰ Menu: every page this admin may open, as a list that slides up from the bottom. */
+function navMenu(){
+  let m = $('navM');
+  if (!m) { m = document.createElement('div'); m.id = 'navM'; m.style.cssText = 'display:none;position:fixed;inset:0;z-index:890;background:rgba(0,0,0,.45)'; m.onclick = e => { if (e.target === m) m.style.display = 'none'; }; document.body.appendChild(m); }
+  if (m.style.display === 'block') { m.style.display = 'none'; return; }
+  const cur = (document.querySelector('#tabs button.on') || {}).dataset || {};
+  const bt = [...document.querySelectorAll('#tabs button')].filter(b => b.style.display !== 'none');
+  m.innerHTML = '<div style="position:absolute;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));background:#fff;border-radius:14px 14px 0 0;padding:12px 12px 8px;max-height:70vh;overflow:auto;box-shadow:0 -4px 16px rgba(0,0,0,.15)">' +
+    '<div style="font-weight:bold;margin:0 4px 8px">☰ Menu</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+    bt.map(b => '<button class="' + (b.dataset.p === cur.p ? 'pri' : 'grey') + '" style="padding:12px 8px;text-align:left" onclick="navPick(\'' + b.dataset.p + '\')">' + esc(b.textContent) + '</button>').join('') + '</div></div>';
+  m.style.display = 'block';
+}
+function navPick(p){ navClose(); pg(p); window.scrollTo(0, 0); NAVSIG = ''; navTick(); }
 setInterval(navTick, 700);
 function pg(p){
   if (!tabOk(p)) p = 'dash';

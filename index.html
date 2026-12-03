@@ -137,7 +137,8 @@ button.wait{opacity:.5;filter:grayscale(1);cursor:progress;pointer-events:none}
   #nav button.on{color:var(--blue)} #nav button.on::after{content:'';position:absolute;top:-4px;left:25%;right:25%;height:3px;border-radius:2px;background:var(--blue)}
   #nav .nb{position:absolute;top:0;left:calc(50% + 6px);background:#C62828;color:#fff;border-radius:9px;font-size:11px;min-width:18px;height:18px;line-height:18px;padding:0 4px}
   body.nav #tabs{display:none} .pgt{display:none} body.nav .pgt{display:block;font-size:20px;font-weight:bold;color:var(--blue);margin:2px 2px 12px}
-  body.nav main{padding-bottom:90px} body.nav .bulkbar{bottom:calc(58px + env(safe-area-inset-bottom));padding-bottom:10px} body.nav #sup{padding-bottom:70px} body.nav #nav{display:block} body.nav #bell, body.nav #myd, body.nav #mywk{display:none}
+  body.nav main{padding-bottom:90px} body.nav .bulkbar{bottom:calc(58px + env(safe-area-inset-bottom));padding-bottom:10px} body.nav #sup{padding-bottom:70px} body.nav #nav{display:block}
+  /* every screen / pop-up stops above the bottom ribbon (Haroon 4 Dec) */ body.nav #modal, body.nav #sigM, body.nav #rcM, body.nav #wlM, body.nav #hrM, body.nav #docM, body.nav #evM{bottom:calc(60px + env(safe-area-inset-bottom))!important} body.nav #modal .box, body.nav #rcM .box, body.nav #wlM .box{max-height:100%} body.nav #bell, body.nav #myd, body.nav #mywk{display:none}
 </style>
 </head>
 <body>

@@ -218,7 +218,7 @@ button.wait{opacity:.5;filter:grayscale(1);cursor:progress;pointer-events:none}
       <div class="row"><b style="flex:1" id="hrT">Payroll</b><button class="grey sm" onclick="hrUpd()">⟳ Update</button></div>
       <div class="row" style="margin:8px 0;gap:8px"><button class="pri" style="flex:1" onclick="stOpen()">📊 Statements</button><button class="pri" style="flex:1" onclick="payOpen()">✍ Salary slips</button></div>
       <button class="grey" style="width:100%;margin-bottom:8px" onclick="grOpen()">🧾 Gratuity (end of service)</button>
-      <button class="grey" style="width:100%;margin-bottom:8px" onclick="hcOpen()">🩺 Health check</button>
+      <button class="grey" id="hcB" style="width:100%;margin-bottom:8px;display:none" onclick="hcOpen()">🩺 Health check</button>
       <div class="hint">Tap a worker to open his payslip.</div>
       <div id="hrL" style="margin-top:8px"></div>
     </div>
@@ -558,7 +558,7 @@ function doLogin(auto){
   if (!auto) PIN = $('pin').value.trim();
   call('login', [PIN], r => {
     TOK = r.tok; PIN = 'T:' + r.tok; $('pin').value = ''; LAST = Date.now(); sesSave(); $('lo').classList.remove('hidden');
-    window._main = !!r.main; window._role = r.role; $('myd').classList.remove('hidden'); if (r.bell === false) $('bell').classList.add('hidden'); else { $('bell').classList.remove('hidden'); ntPoll(); pushAuto(); if (/[?&]bell=1/.test(location.search)) setTimeout(ntOpen, 1500); } phLoad(); if (r.role === 'SUP') setTimeout(() => { qBar(); qSync(); }, 500);
+    window._main = !!r.main; window._role = r.role; if ($('hcB')) $('hcB').style.display = r.main ? '' : 'none';   // 🩺 health check: Haroon only $('myd').classList.remove('hidden'); if (r.bell === false) $('bell').classList.add('hidden'); else { $('bell').classList.remove('hidden'); ntPoll(); pushAuto(); if (/[?&]bell=1/.test(location.search)) setTimeout(ntOpen, 1500); } phLoad(); if (r.role === 'SUP') setTimeout(() => { qBar(); qSync(); }, 500);
     $('login').classList.add('hidden');
     if (r.role === 'ADMIN') { $('adm').classList.remove('hidden'); $('hdr').textContent = r.name || 'Admin'; admTabs(r.tabs); mkFold(); loadStaff(); if (tabOk('appr')) apLoad(); pg('dash'); }
     else if (r.role === 'WORKER') { $('wrk').classList.remove('hidden'); $('hdr').textContent = 'Hello ' + r.name; wkLoad(); }

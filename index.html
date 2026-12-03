@@ -138,6 +138,7 @@ button.wait{opacity:.5;filter:grayscale(1);cursor:progress;pointer-events:none}
   #nav .nb{position:absolute;top:0;left:calc(50% + 6px);background:#C62828;color:#fff;border-radius:9px;font-size:11px;min-width:18px;height:18px;line-height:18px;padding:0 4px}
   body.nav #tabs{display:none} .pgt{display:none} body.nav .pgt{display:block;font-size:20px;font-weight:bold;color:var(--blue);margin:2px 2px 12px}
   body.nav main{padding-bottom:90px} body.nav .bulkbar{bottom:calc(58px + env(safe-area-inset-bottom));padding-bottom:10px} body.nav #sup{padding-bottom:70px} body.nav #nav{display:block}
+  html.lock, html.lock body{overflow:hidden} #hrM, #docM, #modal, #sigM, #rcM, #wlM{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
   /* every screen / pop-up stops above the bottom ribbon (Haroon 4 Dec) */ body.nav #modal, body.nav #sigM, body.nav #rcM, body.nav #wlM, body.nav #hrM, body.nav #docM, body.nav #evM{bottom:calc(60px + env(safe-area-inset-bottom))!important} body.nav #modal .box, body.nav #rcM .box, body.nav #wlM .box{max-height:100%} body.nav #bell, body.nav #myd, body.nav #mywk{display:none}
 </style>
 </head>
@@ -1624,6 +1625,7 @@ const tabPicked = cls => [...document.querySelectorAll('.' + cls + ':checked')].
 let NAVSIG = '';
 function navTick(){
   const on = !$('lo').classList.contains('hidden'), hid = id => !$(id) || $(id).classList.contains('hidden');
+  document.documentElement.classList.toggle('lock', ['hrM', 'docM', 'modal', 'sigM', 'rcM', 'wlM', 'evM'].some(id => $(id) && getComputedStyle($(id)).display !== 'none'));   // a full screen is open: the page behind must not scroll (iPhone stuck-scroll fix, Haroon 4 Dec)
   document.body.classList.toggle('nav', on); if (!on) { NAVSIG = ''; return; }
   const adm = !hid('adm'), it = [];
   it.push(['home', '🏠', 'Home', "navGo('home')"]);

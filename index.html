@@ -675,19 +675,51 @@ function payDraw(r){
   const st = x => { const k = PAYST[x.status] || [x.status, '#C62828']; return '<span style="color:' + k[1] + ';font-weight:600">' + esc(k[0]) + '</span>'; };
   $('hrB').innerHTML = '<div class="row" style="margin-bottom:6px"><button class="grey sm" onclick="hrClose()">← Back</button><b style="flex:1;font-size:17px">✍ Salary slips</b></div>' +
     (!r.months.length ? '<div class="card hint">No slips yet. They appear here when ' + esc(r.curLabel || 'the month') + ' closes.</div>' :
-    r.months.map((M, mi) => { const n = k => M.rows.filter(x => x.status === k).length, ready = n('Ready'), signed = n('Signed'), all = M.rows.length, pc = all ? Math.round(signed / all * 100) : 0;
+    r.months.map((M, mi) => { const mains = M.rows.filter(x => !x.part), parts = M.rows.filter(x => x.part), n = k => mains.filter(x => x.status === k).length, ready = n('Ready'), signed = n('Signed'), all = mains.length, pc = all ? Math.round(signed / all * 100) : 0;
       return '<div class="card"><div class="row"><b style="flex:1;font-size:16px">' + esc(M.label) + (M.rows.some(x => x.test) ? ' <span style="color:#C62828">TEST</span>' : '') + '</b><b style="color:' + (signed === all ? '#2E7D32' : '#B26A00') + '">' + signed + ' / ' + all + ' signed</b></div>' +
         '<div style="height:6px;background:var(--line);border-radius:3px;margin:6px 0"><div style="height:6px;width:' + pc + '%;background:#2E7D32;border-radius:3px"></div></div>' +
         (ready ? '<div class="hint" style="margin:6px 0 4px"><b>Send the slips to sign.</b> How was this month paid?</div><div class="row" style="gap:8px"><button class="in" style="flex:1" onclick="payStartGo(' + mi + ', \'Cash\')">💵 Cash</button><button class="in" style="flex:1" onclick="payStartGo(' + mi + ', \'Bank\')">🏦 Bank (WPS)</button></div>' : '') +
-        '<div class="row" style="margin:8px 0;gap:6px"><button class="grey sm" onclick="payPrintM(' + mi + ', false)">🖨 Print all</button>' + (signed ? '<button class="grey sm" onclick="payPrintM(' + mi + ', true)">🖨 Print signed (' + signed + ')</button>' : '') + '</div>' +
-        '<table style="width:100%">' + M.rows.map(x => '<tr><td style="padding:6px 0;border-top:1px solid var(--line)">' + av(x.name) + '<b>' + esc(x.name) + '</b><div>' + st(x) + ' <span class="hint" style="white-space:nowrap">· ' + aed(x.amt) + '</span>' +
+        '<div class="row" style="margin:8px 0;gap:6px;flex-wrap:wrap"><button class="grey sm" onclick="payPrintM(' + mi + ', false)">🖨 Print all</button>' + (signed ? '<button class="grey sm" onclick="payPrintM(' + mi + ', true)">🖨 Print signed (' + signed + ')</button>' : '') + (M.rows.some(x => x.test) ? '' : '<button class="grey sm" onclick="ppOpen(' + mi + ')">💵 Part payment</button>') + '</div>' +
+        '<table style="width:100%">' + mains.map(x => '<tr><td style="padding:6px 0;border-top:1px solid var(--line)">' + av(x.name) + '<b>' + esc(x.name) + '</b><div>' + st(x) + ' <span class="hint" style="white-space:nowrap">· ' + aed(x.amt) + '</span>' + (x.paid ? ' <span class="hint" style="white-space:nowrap">· part paid ' + aed(x.paid) + ' · <b>balance ' + aed(Math.round((x.amt - x.paid) * 100) / 100) + '</b></span>' : '') +
           (x.status === 'Signed' ? ' <span class="hint">' + esc(x.at) + '</span>' : '') + (x.status === 'Disputed' ? '<div class="hint">' + esc(x.note) + '</div>' : '') + '</div></td>' +
           '<td style="text-align:right;white-space:nowrap;border-top:1px solid var(--line)"><button class="grey xs" title="View" onclick="payView(\'' + x.id + '\')">👁</button> <button class="grey xs" title="Print" onclick="payPrintGo([\'' + x.id + '\'])">🖨</button>' +
           (/^(Waiting|Disputed)$/.test(x.status) ? ' <button class="out xs" title="Sign here" onclick="paySignA(\'' + x.id + '\')">✍</button> <button class="grey xs" title="Send to supervisor" onclick="paySupGo(\'' + x.id + '\')">📤</button>' : '') +
-          (x.status === 'Disputed' ? ' <button class="grey xs" onclick="payReopenGo(\'' + x.id + '\')">↺ Checked</button>' : '') + '</td></tr>').join('') + '</table></div>'; }).join('')) +
+          (x.status === 'Disputed' ? ' <button class="grey xs" onclick="payReopenGo(\'' + x.id + '\')">↺ Checked</button>' : '') + '</td></tr>').join('') + '</table>' +
+        (parts.length ? '<div style="margin-top:10px;padding-top:6px;border-top:2px solid var(--line)"><b>💵 Part payments</b> <span class="hint">' + parts.filter(x => x.status === 'Signed').length + ' / ' + parts.length + ' signed · ' + aed(parts.reduce((a, x) => a + x.amt, 0)) + '</span></div><table style="width:100%">' + parts.map(x => '<tr><td style="padding:6px 0;border-top:1px solid var(--line)"><b>' + esc(x.name) + '</b><div>' + st(x) + ' <span class="hint">· ' + aed(x.amt) + '</span>' + (x.status === 'Signed' ? ' <span class="hint">' + esc(x.at) + '</span>' : '') + (x.status === 'Disputed' ? '<div class="hint">' + esc(x.note) + '</div>' : '') + '</div></td>' +
+          '<td style="text-align:right;white-space:nowrap;border-top:1px solid var(--line)"><button class="grey xs" title="View" onclick="payView(\'' + x.id + '\')">👁</button> <button class="grey xs" title="Print" onclick="payPrintGo([\'' + x.id + '\'])">🖨</button>' +
+          (/^(Waiting|Disputed)$/.test(x.status) ? ' <button class="out xs" title="Sign here" onclick="paySignA(\'' + x.id + '\')">✍</button> <button class="grey xs" title="Send to supervisor" onclick="paySupGo(\'' + x.id + '\')">📤</button> <button class="grey xs" title="Remove" onclick="ppDel(\'' + x.id + '\')">🗑</button>' : '') + '</td></tr>').join('') + '</table>' : '') + '</div>'; }).join('')) +
     (r.main ? '<button class="grey sm" style="margin-top:4px" onclick="payTestGo()">🧪 Test copy of ' + esc(r.curLabel) + '</button>' : '');
   $('hrM').style.display = 'block';
 }
+/** 💵 Part payment (Haroon 3 Dec): pay part of a closed month now – same amount for all or one by one. Each signs a part receipt;
+ *  the final slip shows what was already paid. Live alert when an amount is more than what is left of someone's salary. */
+function ppOpen(mi){
+  const M = window._pay.months[mi], gv = t => M.rows.filter(z => z.part && z.tab === t).reduce((a, z) => a + z.amt, 0);
+  window._pp = { mi: mi, L: M.rows.filter(x => !x.part).map(x => ({ tab: x.tab, name: x.name, net: x.amt, left: Math.round((x.amt - gv(x.tab)) * 100) / 100 })) };
+  $('hrB').innerHTML = '<div class="row" style="margin-bottom:6px"><button class="grey sm" onclick="payDraw(window._pay)">← Back</button><b style="flex:1;font-size:17px">💵 Part payment – ' + esc(M.label) + '</b></div>' +
+    '<div class="card"><div class="hint" style="margin:0 0 6px">Cash now, against the salary. Each person signs a part receipt; the final slip shows it and pays the balance.</div>' +
+    '<div class="row" style="gap:6px"><span>Same for all</span><input id="ppAll" type="number" inputmode="decimal" value="1000" style="width:100px;padding:6px"><button class="grey sm" onclick="ppFill()">Fill</button><button class="grey sm" onclick="ppFill(0)">Clear</button></div></div>' +
+    '<div id="ppWarn"></div><div class="card"><table style="width:100%">' + window._pp.L.map((p, i) => '<tr id="ppR' + i + '"><td style="padding:6px 0;border-top:1px solid var(--line)"><b>' + esc(p.name) + '</b><div class="hint" style="margin:0" id="ppH' + i + '">Salary ' + aed(p.net) + (p.left < p.net ? ' · left ' + aed(p.left) : '') + '</div></td>' +
+      '<td style="text-align:right;border-top:1px solid var(--line)"><input id="ppA' + i + '" type="number" inputmode="decimal" min="0" placeholder="0" oninput="ppCheck()" style="width:90px;padding:6px;text-align:right"></td></tr>').join('') + '</table></div>' +
+    '<div id="ppSum" class="hint" style="margin:6px 2px"></div><button class="in" id="ppGo" style="width:100%" onclick="ppSend()">Send part receipts to sign</button>';
+  $('hrM').style.display = 'block'; ppCheck();
+}
+function ppFill(v){ const a = v === 0 ? '' : Number($('ppAll').value) || ''; window._pp.L.forEach((p, i) => { $('ppA' + i).value = a; }); ppCheck(); }
+function ppCheck(){
+  const P = window._pp, bad = [], list = []; let tot = 0;
+  P.L.forEach((p, i) => { const v = Number($('ppA' + i).value) || 0, over = v > p.left;
+    $('ppR' + i).style.background = over ? '#FDECEA' : ''; $('ppH' + i).innerHTML = over ? '<b style="color:#C62828">⚠ Salary ' + aed(p.net) + ' – only ' + aed(p.left) + ' left. Lower the amount.</b>' : 'Salary ' + aed(p.net) + (p.left < p.net ? ' · left ' + aed(p.left) : '');
+    if (over) bad.push(p.name + ' (' + aed(p.left) + ' left)'); else if (v > 0) { list.push({ tab: p.tab, amt: v }); tot += v; } });
+  $('ppWarn').innerHTML = bad.length ? '<div class="card" style="background:#FDECEA;border:1px solid #C62828"><b style="color:#C62828">⚠ More than the salary</b><div>' + bad.map(esc).join('<br>') + '</div></div>' : '';
+  $('ppSum').textContent = list.length ? list.length + ' people · total ' + aed(tot) : 'Enter amounts';
+  $('ppGo').disabled = !!bad.length || !list.length; P.list = list; P.tot = tot;
+}
+function ppSend(){
+  const P = window._pp, M = window._pay.months[P.mi]; if (!P.list || !P.list.length) return;
+  ask({ title: '💵 Part payment – ' + M.label, yes: 'Send', en: P.list.length + ' people · total ' + aed(P.tot) + ' in CASH.\nEach one signs a part receipt (own phone, or with the supervisor).' },
+    () => call('payPart', [PIN, M.m, P.list], r => { payDraw(r); toast('Part receipts sent – waiting for signatures', true); }));
+}
+function ppDel(id){ const x = payRow(id); ask({ title: 'Remove part payment', names: [x.name], yes: 'Remove', en: x.name + ': ' + aed(x.amt) + ' – not signed yet. Remove it?' }, () => call('payPartDel', [PIN, id], payDraw)); }
 /** 🧾 Gratuity (Haroon 3 Dec) – admins only, never shown to workers. UAE law: 21 days basic / year for 5 years, then 30. */
 function grOpen(){ call('gratList', [PIN], grDraw); }
 function grDraw(r){
@@ -726,7 +758,7 @@ function paySupGo(id){ const x = payRow(id); call('paySup', [PIN, id], r => { pa
 function payReopenGo(id){ const x = payRow(id); ask({ title: 'Checked', names: [x.name], yes: 'Ask him to sign again', en: 'You checked what ' + x.name + ' said:\n' + x.note + '\nHe is asked to sign again. (A correction goes as bonus / deduction in the current month.)' }, () => call('payReopen', [PIN, id], payDraw)); }
 function paySignA(id){
   const x = payRow(id);
-  sign({ worker: x.name, noRcv: true, optional: true, skipText: 'Refused to sign', title: '💰 Salary slip – ' + x.label, hint: x.name + ' signs below to confirm his salary slip:', text: x.label + ' salary: ' + aed(x.amt) }, s => {
+  sign({ worker: x.name, noRcv: true, optional: true, skipText: 'Refused to sign', title: (x.part ? '💵 Part salary receipt – ' : '💰 Salary slip – ') + x.label, hint: x.name + (x.part ? ' signs below to confirm he received this part of his salary:' : ' signs below to confirm his salary slip:'), text: x.label + (x.part ? ' part salary (cash): ' : ' salary: ') + aed(x.amt) }, s => {
     const go = sig => call('paySignAdmin', [PIN, id, sig], r => { payDraw(r); toast(x.name + (sig ? ': signed' : ': refusal recorded'), true); });
     if (s.sig) { go(s.sig); return; }
     ask({ title: 'Refused to sign', names: [x.name], yes: 'Yes, he refused', warn: true, en: 'Record that ' + x.name + ' REFUSED to sign his salary slip?\nYou are recorded as the witness.' }, () => go(''));

@@ -140,6 +140,24 @@ button.wait{opacity:.5;filter:grayscale(1);cursor:progress;pointer-events:none}
   body.nav main{padding-bottom:90px} body.nav .bulkbar{bottom:calc(58px + env(safe-area-inset-bottom));padding-bottom:10px} body.nav #sup{padding-bottom:70px} body.nav #nav{display:block}
   html.lock, html.lock body{overflow:hidden} #hrM, #docM, #modal, #sigM, #rcM, #wlM{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
   /* every screen / pop-up stops above the bottom ribbon (Haroon 4 Dec) */ body.nav #modal, body.nav #sigM, body.nav #rcM, body.nav #wlM, body.nav #hrM, body.nav #docM, body.nav #evM{bottom:calc(60px + env(safe-area-inset-bottom))!important} body.nav #modal .box, body.nav #rcM .box, body.nav #wlM .box{max-height:100%} body.nav #bell, body.nav #myd, body.nav #mywk{display:none}
+
+  /* ===== ✨ LUXURY THEME (Haroon 4 Dec): navy & gold, soft cards, header colour follows the time of day ===== */
+  :root{--blue:#13294B;--gold:#C9A227;--bg:#F5F3EE;--line:#E8E2D4;--h1:#0B1F3A;--h2:#1E3A8A}
+  html[data-tod=m]{--h1:#0F3D3E;--h2:#1F7A6B} html[data-tod=d]{--h1:#0B1F3A;--h2:#1E3A8A} html[data-tod=e]{--h1:#3A1C4A;--h2:#7A3E65} html[data-tod=n]{--h1:#0B0B1E;--h2:#2B2A5C}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1C2433}
+  header{background:linear-gradient(135deg,var(--h1),var(--h2));border-bottom:3px solid var(--gold);border-radius:0 0 22px 22px;box-shadow:0 8px 22px rgba(11,31,58,.28);transition:background 1s}
+  header h1{letter-spacing:2px;font-weight:800} #today{color:#F3E3A6!important} #clock{font-weight:800;letter-spacing:2px;text-shadow:0 2px 8px rgba(0,0,0,.25)}
+  #lo,#bell,#myd,#mywk{background:rgba(255,255,255,.1)!important;border-color:rgba(201,162,39,.7)!important;border-radius:20px!important}
+  .card{border:0;border-radius:16px;box-shadow:0 2px 12px rgba(19,41,75,.07),0 0 0 1px rgba(201,162,39,.12)}
+  button{border-radius:12px;letter-spacing:.2px;transition:transform .08s,box-shadow .2s} button:active:not(:disabled){transform:scale(.97)}
+  .pri{background:linear-gradient(135deg,#13294B,#2B4C8C);box-shadow:0 3px 10px rgba(19,41,75,.3)}
+  .in{background:linear-gradient(135deg,#0E7A4F,#22A06B);box-shadow:0 3px 10px rgba(14,122,79,.3)}
+  .out{background:linear-gradient(135deg,#9B1C1C,#D9472B);box-shadow:0 3px 10px rgba(155,28,28,.3)}
+  .grey{background:#EFEAE0;color:#13294B;border:1px solid #DCCFA8}
+  .tabs button.on{background:linear-gradient(135deg,#13294B,#2B4C8C);box-shadow:inset 0 -3px 0 var(--gold)}
+  #nav{border-top:2px solid var(--gold)} #nav button.on{color:#13294B} #nav button.on::after{background:var(--gold)}
+  .pgt{color:#13294B!important;border-left:4px solid var(--gold);padding-left:8px}
+  #hrB td:last-child{white-space:normal!important} #hrB td:last-child button{margin:2px 0}
 </style>
 </head>
 <body>
@@ -486,6 +504,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
 // Dubai = UTC+4 (no daylight saving). Clock follows SERVER time, not the phone.
 function tick(){
   const d = new Date(Date.now() + OFFSET + 4 * 3600000), p = n => String(n).padStart(2, '0');
+  const hh = d.getUTCHours(), tod = hh >= 5 && hh < 11 ? 'm' : hh < 17 && hh >= 11 ? 'd' : hh >= 17 && hh < 20 ? 'e' : 'n'; if (document.documentElement.dataset.tod !== tod) document.documentElement.dataset.tod = tod;   // ✨ header colour by time of day (Dubai time)
   $('clock').textContent = p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + ':' + p(d.getUTCSeconds());
   $('today').textContent = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getUTCDay()] + ', ' + d.getUTCDate() + ' ' +
     ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()] + ' ' + d.getUTCFullYear();

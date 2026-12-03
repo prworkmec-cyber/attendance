@@ -136,6 +136,7 @@ button.wait{opacity:.5;filter:grayscale(1);cursor:progress;pointer-events:none}
   #nav button i{font-style:normal;font-size:22px;line-height:24px}
   #nav button.on{color:var(--blue)} #nav button.on::after{content:'';position:absolute;top:-4px;left:25%;right:25%;height:3px;border-radius:2px;background:var(--blue)}
   #nav .nb{position:absolute;top:0;left:calc(50% + 6px);background:#C62828;color:#fff;border-radius:9px;font-size:11px;min-width:18px;height:18px;line-height:18px;padding:0 4px}
+  body.nav #tabs{display:none} .pgt{display:none} body.nav .pgt{display:block;font-size:20px;font-weight:bold;color:var(--blue);margin:2px 2px 12px}
   body.nav main{padding-bottom:90px} body.nav .bulkbar{bottom:calc(58px + env(safe-area-inset-bottom));padding-bottom:10px} body.nav #sup{padding-bottom:70px} body.nav #nav{display:block} body.nav #bell, body.nav #myd, body.nav #mywk{display:none}
 </style>
 </head>
@@ -183,6 +184,7 @@ button.wait{opacity:.5;filter:grayscale(1);cursor:progress;pointer-events:none}
     <div class="tabs" id="tabs">
       <button data-p="dash" onclick="pg('dash')">📊 Dashboard</button><button data-p="live" onclick="pg('live')">👷 Live</button><button data-p="appr" onclick="pg('appr')">🔔 Approvals<span id="apBadge" class="apb"></span></button><button data-p="task" onclick="pg('task')">📋 Tasks</button><button data-p="hr" onclick="pg('hr')">💼 HR</button><button data-p="att" onclick="pg('att')">Attendance</button><button data-p="staff" onclick="pg('staff')">Staff</button><button data-p="money" onclick="pg('money')">💵 Advances &amp; Loans</button><button data-p="ls" onclick="pg('ls')">✈ Vacations</button><button data-p="pro" onclick="pg('pro')">🛂 PRO</button><button data-p="co" onclick="pg('co')">🏢 Company</button><button data-p="set" onclick="pg('set')">Settings</button>
     </div>
+    <div id="pgT" class="pgt"></div>
     <div class="card" data-pg="live">
       <div class="row"><b style="flex:1">👷 Who is at work now</b><span class="hint" id="lvT"></span><button class="grey sm" onclick="liveLoad()">⟳ Refresh</button></div>
       <div id="lvL" style="margin-top:8px">Loading…</div>
@@ -1636,6 +1638,7 @@ function pg(p){
   if (!tabOk(p)) p = 'dash';
   document.querySelectorAll('#adm [data-pg]').forEach(c => c.style.display = c.dataset.pg === p && !(c.id === 'lgCard' && !window._main) ? '' : 'none');
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
+  const tb = document.querySelector('#tabs button[data-p="' + p + '"]'); if ($('pgT') && tb) $('pgT').textContent = tb.textContent.replace(/\d+$/, '').trim();
   try { localStorage.setItem('admPg', p); } catch (e) {}
   if (p === 'ls') { lsrLoad(); vacLoad(); }
   if (p === 'set') { lgLoad(); wpDraw(); }

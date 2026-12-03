@@ -218,6 +218,7 @@ button.wait{opacity:.5;filter:grayscale(1);cursor:progress;pointer-events:none}
       <div class="row"><b style="flex:1" id="hrT">Payroll</b><button class="grey sm" onclick="hrUpd()">⟳ Update</button></div>
       <div class="row" style="margin:8px 0;gap:8px"><button class="pri" style="flex:1" onclick="stOpen()">📊 Statements</button><button class="pri" style="flex:1" onclick="payOpen()">✍ Salary slips</button></div>
       <button class="grey" style="width:100%;margin-bottom:8px" onclick="grOpen()">🧾 Gratuity (end of service)</button>
+      <button class="grey" style="width:100%;margin-bottom:8px" onclick="hcOpen()">🩺 Health check</button>
       <div class="hint">Tap a worker to open his payslip.</div>
       <div id="hrL" style="margin-top:8px"></div>
     </div>
@@ -511,7 +512,7 @@ function tick(){
 }
 setInterval(tick, 1000); tick();
 const RO_FN = /^(serverNow|penHistory|login|getRoster|list|get|notifications|notifOld|photoMap|pushKey|myDocs|myDocGet|profList|profGet|profDocGet|coList|coFileGet|proList|proFeeFile|vacList|dashData|hrMonth|hrSlip|hrMgSlip|adminLive|adminGet|leaveStats|staffInfo|workerView|docReqList|docReqFile|checkOutPreview|tgCheck)/;
-const SLOW_FN = /^(payList|payTest|payStart|paySup|paySignAdmin|payReopen|payPrint|myPayView|myPaySign|myPayDispute|myPayDownload|checkIn|checkOut|checkInMany|checkOutMany|checkOutPreview|warnEvidence|mySubmit|mySubmitAll|mySave|profDoc|profPhoto|coFile|proFee|addLeaveDoc|updateSlipsNow|closeMonthNow|preCloseNow|hrMonth|dashData|createSlip|signLsReceipt|addWarning|signWarning|signReq|lsToSup|penSigAdd|penDelDays|setLeaveSalary|addPenalty|addPenaltyDays|hr\w+)$/;
+const SLOW_FN = /^(healthNow|payList|payTest|payStart|paySup|paySignAdmin|payReopen|payPrint|myPayView|myPaySign|myPayDispute|myPayDownload|checkIn|checkOut|checkInMany|checkOutMany|checkOutPreview|warnEvidence|mySubmit|mySubmitAll|mySave|profDoc|profPhoto|coFile|proFee|addLeaveDoc|updateSlipsNow|closeMonthNow|preCloseNow|hrMonth|dashData|createSlip|signLsReceipt|addWarning|signWarning|signReq|lsToSup|penSigAdd|penDelDays|setLeaveSalary|addPenalty|addPenaltyDays|hr\w+)$/;
 let INFLIGHT = 0; const WAITQ = [];
 call('serverNow', [], t => { OFFSET = t - Date.now(); tick(); });
 
@@ -741,6 +742,16 @@ function ppSend(){
     () => call('payPart', [PIN, M.m, P.list], r => { payDraw(r); toast('Part receipts sent – waiting for signatures', true); }));
 }
 function ppDel(id){ const x = payRow(id); ask({ title: 'Remove part payment', names: [x.name], yes: 'Remove', en: x.name + ': ' + aed(x.amt) + ' – not signed yet. Remove it?' }, () => call('payPartDel', [PIN, id], payDraw)); }
+/** 🩺 Health check (Haroon 4 Dec) – admins only. Runs by itself every Monday 09:00 too (bell + Telegram + email). */
+function hcOpen(){
+  $('hrB').innerHTML = '<div class="row" style="margin-bottom:6px"><button class="grey sm" onclick="hrClose()">← Back</button><b style="flex:1;font-size:17px">🩺 Health check</b></div><div class="card hint">Checking everything… about 30 seconds.</div>';
+  $('hrM').style.display = 'block';
+  call('healthNow', [PIN], r => {
+    $('hrB').innerHTML = '<div class="row" style="margin-bottom:6px"><button class="grey sm" onclick="hrClose()">← Back</button><b style="flex:1;font-size:17px">🩺 Health check</b><button class="grey sm" onclick="hcOpen()">↻ Run again</button></div>' +
+      '<div class="card" style="border-left:5px solid ' + (r.bad ? '#C62828' : '#2E7D32') + '"><b style="font-size:17px">' + (r.bad ? '⚠️ ' + r.bad + ' thing' + (r.bad > 1 ? 's' : '') + ' to look at' : '✅ All good') + '</b><div class="hint">' + esc(niceDY(r.today)) + ' · also runs by itself every Monday at 09:00</div></div>' +
+      '<div class="card">' + r.list.map(x => '<div style="padding:8px 0;border-top:1px solid var(--line)"><b>' + (x.ok ? '✅ ' : '⚠️ ') + esc(x.t) + '</b><div class="hint" style="margin:2px 0 0' + (x.ok ? '' : ';color:#C62828') + '">' + esc(x.d) + '</div></div>').join('') + '</div>';
+  });
+}
 /** 🧾 Gratuity (Haroon 3 Dec) – admins only, never shown to workers. UAE law: 21 days basic / year for 5 years, then 30. */
 function grOpen(){ call('gratList', [PIN], grDraw); }
 function grDraw(r){

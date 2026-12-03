@@ -195,6 +195,7 @@ button.wait{opacity:.5;filter:grayscale(1);cursor:progress;pointer-events:none}
     <div class="card" data-pg="hr">
       <div class="row"><b style="flex:1" id="hrT">Payroll</b><button class="grey sm" onclick="hrUpd()">⟳ Update</button></div>
       <div class="row" style="margin:8px 0;gap:8px"><button class="pri" style="flex:1" onclick="stOpen()">📊 Statements</button><button class="pri" style="flex:1" onclick="payOpen()">✍ Salary slips</button></div>
+      <button class="grey" style="width:100%;margin-bottom:8px" onclick="grOpen()">🧾 Gratuity (end of service)</button>
       <div class="hint">Tap a worker to open his payslip.</div>
       <div id="hrL" style="margin-top:8px"></div>
     </div>
@@ -685,6 +686,22 @@ function payDraw(r){
     (r.main ? '<button class="grey sm" style="margin-top:4px" onclick="payTestGo()">🧪 Test copy of ' + esc(r.curLabel) + '</button>' : '');
   $('hrM').style.display = 'block';
 }
+/** 🧾 Gratuity (Haroon 3 Dec) – admins only, never shown to workers. UAE law: 21 days basic / year for 5 years, then 30. */
+function grOpen(){ call('gratList', [PIN], grDraw); }
+function grDraw(r){
+  window._gr = r;
+  const n = r.list.filter(p => !p.join).length, k = x => Number(x).toLocaleString('en-US', { maximumFractionDigits: 0 });
+  const row = (p, i) => '<tr><td style="padding:8px 0;border-top:1px solid var(--line)"><b>' + esc(p.name) + '</b><div class="hint" style="margin:0">' + (p.join ? 'Joined ' + esc(niceDY(p.join)) + ' · ' + p.yrs + ' yr' + (p.yrs < 1 ? ' · earns from ' + esc(niceDY(p.from)) : ' · ' + p.days + ' days') : '<span style="color:#C62828">No joining date</span>') + ' · basic ' + k(p.basic) + '</div>' +
+    '<input type="date" id="grJ' + i + '" value="' + esc(p.join) + '" style="margin-top:4px;padding:4px"> <button class="grey xs" onclick="grSet(' + i + ')">Save date</button></td>' +
+    '<td style="text-align:right;vertical-align:top;padding-top:8px;border-top:1px solid var(--line);white-space:nowrap"><b>' + (p.join ? 'AED ' + k(p.amt) : '–') + '</b></td></tr>';
+  const grp = g => '<div class="card"><b>' + g + '</b><table style="width:100%">' + r.list.map((p, i) => p.group === g ? row(p, i) : '').join('') + '</table></div>';
+  $('hrB').innerHTML = '<div class="row" style="margin-bottom:6px"><button class="grey sm" onclick="hrClose()">← Back</button><b style="flex:1;font-size:17px">🧾 Gratuity</b></div>' +
+    '<div class="card"><div class="hint" style="margin:0">Earned so far, today (' + esc(niceDY(r.today)) + ')</div><div style="font-size:24px;font-weight:bold;color:var(--blue)">AED ' + k(r.total) + '</div>' +
+    '<div class="hint">UAE Labour Law: after 1 year, 21 days of basic salary for each of the first 5 years, 30 days for each year after (max 2 years’ basic). Admins only – workers never see this.' + (n ? ' <b style="color:#C62828">' + n + ' without a joining date – add them below.</b>' : '') + '</div></div>' +
+    grp('Worker') + grp('Management');
+  $('hrM').style.display = 'block';
+}
+function grSet(i){ const p = window._gr.list[i], d = $('grJ' + i).value; if (!d) { toast('Pick the joining date', false); return; } call('gratJoin', [PIN, p.name, d], r => { toast('Joining date saved', true); grDraw(r); }); }
 /** 📊 Statements (Haroon 1 Dec): this month so far (live sheet) + every closed month's final PDF. */
 const STMT_URL = 'https://docs.google.com/spreadsheets/d/1opbKCPi4-CzS-F5wC_124J_s6CbdKu7jhOvrpEH7jfU/edit#gid=916700259';
 function stOpen(){ call('payList', [PIN], r => {

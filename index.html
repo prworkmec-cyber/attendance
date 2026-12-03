@@ -129,6 +129,14 @@
   .hint{font-size:13px;color:var(--muted);margin:4px 0 8px}
   #adm label{font-size:13px;color:var(--muted)}
 button.wait{opacity:.5;filter:grayscale(1);cursor:progress;pointer-events:none}
+  /* 📱 bottom bar (Haroon 3 Dec): Home · main job · Alerts · Profile – like Facebook, for everyone */
+  #nav{position:fixed;left:0;right:0;bottom:0;z-index:900;display:none;background:#fff;border-top:1px solid var(--line);box-shadow:0 -2px 8px rgba(0,0,0,.08);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+  #nav .nvi{display:flex;max-width:720px;margin:0 auto}
+  #nav button{flex:1;background:transparent!important;color:#4B5563;border:0;padding:6px 2px;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative;min-width:0}
+  #nav button i{font-style:normal;font-size:22px;line-height:24px}
+  #nav button.on{color:var(--blue)} #nav button.on::after{content:'';position:absolute;top:-4px;left:25%;right:25%;height:3px;border-radius:2px;background:var(--blue)}
+  #nav .nb{position:absolute;top:0;left:calc(50% + 6px);background:#C62828;color:#fff;border-radius:9px;font-size:11px;min-width:18px;height:18px;line-height:18px;padding:0 4px}
+  body.nav main{padding-bottom:90px} body.nav .bulkbar{bottom:calc(58px + env(safe-area-inset-bottom));padding-bottom:10px} body.nav #sup{padding-bottom:70px} body.nav #nav{display:block} body.nav #bell, body.nav #myd, body.nav #mywk{display:none}
 </style>
 </head>
 <body>
@@ -142,6 +150,7 @@ button.wait{opacity:.5;filter:grayscale(1);cursor:progress;pointer-events:none}
   <div id="clock">--:--:--</div>
   <div id="today" class="sub" style="font-size:15px;opacity:1"></div>
 </header>
+<nav id="nav"><div class="nvi" id="navIn"></div></nav>
 <main>
   <div id="login" class="card">
     <img src="logo.png" alt="WORKMEC – Trust our experience" style="display:block;width:100%;max-width:300px;margin:4px auto 14px">
@@ -1552,6 +1561,31 @@ function admTabs(t){   // only the pages Haroon allowed for this admin
 }
 const tabBoxes = (cls, sel) => TAB_ALL.map(k => '<label style="display:inline-flex;align-items:center;gap:4px;margin:3px 10px 3px 0;white-space:nowrap"><input type="checkbox" class="' + cls + '" value="' + k + '"' + (sel.indexOf(k) >= 0 ? ' checked' : '') + '>' + esc(TABNM[k]) + '</label>').join('');
 const tabPicked = cls => [...document.querySelectorAll('.' + cls + ':checked')].map(c => c.value);
+/* 📱 Bottom bar: built from what this login can do; badges copied from the bell / approvals counters. */
+let NAVSIG = '';
+function navTick(){
+  const on = !$('lo').classList.contains('hidden'), hid = id => !$(id) || $(id).classList.contains('hidden');
+  document.body.classList.toggle('nav', on); if (!on) { NAVSIG = ''; return; }
+  const adm = !hid('adm'), it = [];
+  it.push(['home', '🏠', 'Home', "navGo('home')"]);
+  if (adm && tabOk('appr')) it.push(['appr', '✅', 'Approvals', "navGo('appr')", ($('apBadge') || {}).textContent || '']);
+  if (!hid('mywk')) it.push(['pay', $('mywk').textContent.indexOf('←') === 0 ? '👷' : '💰', $('mywk').textContent.indexOf('←') === 0 ? 'Supervisor' : 'My pay', "myWork()"]);
+  if (!hid('bell')) it.push(['bell', '🔔', 'Alerts', "ntOpen()", ($('ntN') || {}).textContent || '']);
+  if (!hid('myd')) it.push(['me', '👤', 'Profile', "myOpen()"]);
+  if (adm) it.push(['menu', '☰', 'Menu', "navGo('menu')"]);
+  const cur = adm ? (document.querySelector('#tabs button.on') || {}).dataset || {} : {}, act = cur.p === 'appr' ? 'appr' : cur.p === 'dash' ? 'home' : '';
+  const sig = JSON.stringify([it, act]); if (sig === NAVSIG) return; NAVSIG = sig;
+  $('navIn').innerHTML = it.map(x => '<button class="' + (x[0] === act ? 'on' : '') + '" onclick="' + x[3] + '"><i>' + x[1] + '</i>' + esc(x[2]) + (x[4] && x[4] !== '0' ? '<span class="nb">' + esc(x[4]) + '</span>' : '') + '</button>').join('');
+}
+function navGo(k){
+  const adm = !$('adm').classList.contains('hidden');
+  if (k === 'home' && adm) pg('dash');
+  if (k === 'appr') pg('appr');
+  if (k === 'home' && !adm && !$('sup').classList.contains('hidden') && typeof refresh === 'function') refresh();
+  window.scrollTo({ top: k === 'menu' ? $('tabs').getBoundingClientRect().top + window.scrollY - 10 : 0, behavior: 'smooth' });
+  NAVSIG = ''; navTick();
+}
+setInterval(navTick, 700);
 function pg(p){
   if (!tabOk(p)) p = 'dash';
   document.querySelectorAll('#adm [data-pg]').forEach(c => c.style.display = c.dataset.pg === p && !(c.id === 'lgCard' && !window._main) ? '' : 'none');

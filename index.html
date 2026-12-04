@@ -787,7 +787,7 @@ function payStartGo(mi, how){
 }
 function payPrintM(mi, signedOnly){ const M = window._pay.months[mi]; payPrintGo(M.rows.filter(x => !signedOnly || x.status === 'Signed').map(x => x.id)); }
 function paySupGo(id){ const x = payRow(id); call('paySup', [PIN, id], r => { payDraw(r); toast(x.name + ': sent to his supervisor', true); }); }
-function payReopenGo(id){ const x = payRow(id); ask({ title: 'Checked', names: [x.name], yes: 'Ask him to sign again', en: 'You checked what ' + x.name + ' said:\n' + x.note + '\nHe is asked to sign again. (A correction goes as bonus / deduction in the current month.)' }, () => call('payReopen', [PIN, id], payDraw)); }
+function payReopenGo(id){ const x = payRow(id); ask({ title: 'Checked', names: [x.name], yes: 'Send back to sign', txt: 'Your reply – ' + x.name + ' sees it (e.g. why the amount is correct)', en: 'What ' + x.name + ' said:\n' + x.note + '\nWrite your reply below. He gets it as a notification and is asked to sign again. (A correction goes as bonus / deduction in the current month.)' }, () => call('payReopen', [PIN, id, $('mTxt').value.trim()], r => { payDraw(r); toast('Sent back to ' + x.name + ' with your reply', true); })); }
 function paySignA(id){
   const x = payRow(id);
   sign({ worker: x.name, noRcv: true, optional: true, skipText: 'Refused to sign', title: (x.part ? '💵 Part salary receipt – ' : '💰 Salary slip – ') + x.label, hint: x.name + (x.part ? ' signs below to confirm he received this part of his salary:' : ' signs below to confirm his salary slip:'), text: x.label + (x.part ? ' part salary (cash): ' : ' salary: ') + aed(x.amt) }, s => {

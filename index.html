@@ -139,6 +139,8 @@ button.wait{opacity:.5;filter:grayscale(1);cursor:progress;pointer-events:none}
   body.nav #tabs{display:none} .pgt{display:none} body.nav .pgt{display:block;font-size:20px;font-weight:bold;color:var(--blue);margin:2px 2px 12px}
   body.nav main{padding-bottom:90px} body.nav .bulkbar{bottom:calc(58px + env(safe-area-inset-bottom));padding-bottom:10px} body.nav #sup{padding-bottom:70px} body.nav #nav{display:block}
   html.lock, html.lock body{overflow:hidden} #hrM, #docM, #modal, #sigM, #rcM, #wlM{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  .ann{background:linear-gradient(135deg,#FFF8E1,#FFFDF5);border:1px solid #E8D9A8;border-left:5px solid var(--gold,#C9A227);border-radius:14px;padding:10px 12px;margin-bottom:10px;box-shadow:0 2px 10px rgba(201,162,39,.15)}
+  .ann .ah{display:flex;gap:8px;align-items:center;font-size:12px;color:#7A6420;margin-bottom:4px} .ann .at{white-space:pre-wrap;font-size:15px;color:#1C2433}
   /* every screen / pop-up stops above the bottom ribbon (Haroon 4 Dec) */ body.nav #modal, body.nav #sigM, body.nav #rcM, body.nav #wlM, body.nav #hrM, body.nav #docM, body.nav #evM{bottom:calc(60px + env(safe-area-inset-bottom))!important} body.nav #modal .box, body.nav #rcM .box, body.nav #wlM .box{max-height:100%} body.nav #bell, body.nav #myd, body.nav #mywk{display:none}
 
   /* ===== ✨ LUXURY THEME (Haroon 4 Dec): navy & gold, soft cards, header colour follows the time of day ===== */
@@ -173,6 +175,7 @@ button.wait{opacity:.5;filter:grayscale(1);cursor:progress;pointer-events:none}
 </header>
 <nav id="nav"><div class="nvi" id="navIn"></div></nav>
 <main>
+<div id="annBar"></div>
   <div id="login" class="card">
     <img src="logo.png" alt="WORKMEC – Trust our experience" style="display:block;width:100%;max-width:300px;margin:4px auto 14px">
     <input id="pin" type="password" placeholder="Password" autocomplete="off">
@@ -742,6 +745,32 @@ function ppSend(){
     () => call('payPart', [PIN, M.m, P.list], r => { payDraw(r); toast('Part receipts sent – waiting for signatures', true); }));
 }
 function ppDel(id){ const x = payRow(id); ask({ title: 'Remove part payment', names: [x.name], yes: 'Remove', en: x.name + ': ' + aed(x.amt) + ' – not signed yet. Remove it?' }, () => call('payPartDel', [PIN, id], payDraw)); }
+/** 📢 Announcements (Haroon 5 Dec): a card on top of everyone's app. Seen is recorded automatically when it reaches the screen. */
+function annHid(){ try { return JSON.parse(localStorage.getItem('annHide') || '[]'); } catch (e) { return []; } }
+function annLoad(){ if (!/^T:/.test(PIN)) return; call('annMine', [PIN], L => { window._ann = L; annDraw(); }, () => {}); }
+function annDraw(){ const h = annHid(), L = (window._ann || []).filter(x => h.indexOf(x.id) < 0);
+  $('annBar').innerHTML = L.map(x => '<div class="ann"><div class="ah"><b style="font-size:14px">📢 Announcement</b><span style="flex:1">from ' + esc(x.by) + ' · ' + esc(x.when) + '</span><button class="grey xs" onclick="annHide(\'' + x.id + '\')">Hide</button></div><div class="at">' + esc(x.text) + '</div></div>').join(''); }
+function annHide(id){ const h = annHid(); h.push(id); try { localStorage.setItem('annHide', JSON.stringify(h.slice(-50))); } catch (e) {} annDraw(); }
+function annOpen(){ $('hrB').innerHTML = '<div class="hint">Loading…</div>'; $('hrM').style.display = 'block'; call('annList', [PIN], annList); }
+function annList(r){
+  const opt = [['ALL', 'Everyone'], ['SUPADM', 'Supervisors + admins'], ['SUP', 'Supervisors only'], ['ADMIN', 'Admins only']];
+  $('hrB').innerHTML = '<div class="row" style="margin-bottom:6px"><button class="grey sm" onclick="hrClose()">← Back</button><b style="flex:1;font-size:17px">📢 Announcements</b></div>' +
+    '<div class="card"><b>New announcement</b><div style="margin:8px 0">' + opt.map((o, i) => '<label style="display:block;padding:4px 0"><input type="radio" name="anTo" value="' + o[0] + '"' + (i ? '' : ' checked') + '> ' + o[1] + '</label>').join('') + '</div>' +
+    '<textarea id="anTx" rows="4" style="width:100%;box-sizing:border-box" placeholder="Write the announcement…"></textarea>' +
+    '<div class="row" style="gap:6px;margin-top:6px"><span class="hint" style="margin:0">Show until (optional)</span><input type="date" id="anUn" style="padding:4px"></div>' +
+    '<button class="pri" style="width:100%;margin-top:8px" onclick="annSend()">📢 Send</button><div class="hint">They see it at the top of their app, with a notification. “Seen” is recorded automatically when it reaches their screen.</div></div>' +
+    (r.list || []).map(x => '<div class="card"' + (x.live ? '' : ' style="opacity:.6"') + '><div class="hint" style="margin:0">' + esc(x.when) + ' · ' + esc(x.by) + ' → <b>' + esc(x.to) + '</b>' + (x.until ? ' · until ' + esc(niceD(x.until)) : '') + (x.live ? '' : ' · ended') + '</div>' +
+      '<div style="white-space:pre-wrap;margin:6px 0">' + esc(x.text) + '</div>' +
+      '<div style="height:8px;background:var(--line);border-radius:4px;overflow:hidden"><div style="height:100%;width:' + (x.total ? Math.round(x.seen.length / x.total * 100) : 0) + '%;background:#2E7D32"></div></div>' +
+      '<div style="margin-top:4px"><b>👁 Seen ' + x.seen.length + ' / ' + x.total + '</b></div>' +
+      (x.notSeen.length ? '<div class="hint" style="color:#C62828">Not seen yet: ' + x.notSeen.map(esc).join(', ') + '</div>' : '<div class="hint" style="color:#2E7D32">Everyone has seen it ✅</div>') +
+      (x.seen.length ? '<details><summary class="hint">Who saw it, and when</summary><div class="hint">' + x.seen.map(p => esc(p.name) + ' – ' + esc(p.at)).join('<br>') + '</div></details>' : '') +
+      (x.live ? '<button class="grey sm" style="margin-top:6px" onclick="annDel(\'' + x.id + '\')">Remove</button>' : '') + '</div>').join('');
+}
+function annSend(){ const to = (document.querySelector('input[name=anTo]:checked') || {}).value, tx = $('anTx').value.trim(); if (!tx) { toast('Write the announcement', false); return; }
+  const lb = { ALL: 'everyone', SUPADM: 'supervisors + admins', SUP: 'supervisors', ADMIN: 'admins' }[to];
+  ask({ title: '📢 Send to ' + lb + '?', yes: 'Send', en: tx }, () => call('annSend', [PIN, to, tx, $('anUn').value], r => { annList(r); annLoad(); toast('Announcement sent', true); })); }
+function annDel(id){ ask({ title: 'Remove announcement', yes: 'Remove', en: 'It disappears from everyone\'s app. The seen record stays.' }, () => call('annDel', [PIN, id], annList)); }
 /** 🩺 Health check (Haroon 4 Dec) – admins only. Runs by itself every Monday 09:00 too (bell + Telegram + email). */
 function hcOpen(){
   $('hrB').innerHTML = '<div class="row" style="margin-bottom:6px"><button class="grey sm" onclick="hrClose()">← Back</button><b style="flex:1;font-size:17px">🩺 Health check</b></div><div class="card hint">Checking everything… about 30 seconds.</div>';
@@ -2065,6 +2094,7 @@ function ntPoll(){
   clearTimeout(NT_T);
   if (!/^T:/.test(PIN)) return;
   if (!document.hidden) call('notifications', [PIN, true], r => { $('ntN').textContent = r.count ? (r.count > 99 ? '99+' : r.count) : ''; }, () => {});
+  if (!document.hidden) annLoad();
   NT_T = setTimeout(ntPoll, 180000);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && /^T:/.test(PIN)) ntPoll(); });
@@ -2521,7 +2551,7 @@ function dsDraw(d){
       (M.wait.length ? '<div class="hint" style="margin-top:6px">⏳ Not signed yet (' + M.wait.length + '): ' + M.wait.map(esc).join(', ') + '</div>' : ''), M.disp.length > 0); });
   if (d.pay) h += box('hr', '💼 Payroll – ' + esc(d.pay.label || ''), err(d.pay) || ('<div class="dsr">' + big(hrAed(d.pay.total).replace('AED ', ''), 'Workers so far (AED)') + big(hrAed(d.pay.mgTotal).replace('AED ', ''), 'Management (AED)') + '</div>' +
       '<div class="hint">' + d.pay.workers + ' workers · advances / loans / deductions ' + hrAed(d.pay.ded) + ' · month closes ' + esc(d.pay.closeOn) + '</div>'));
-  $('dsB').innerHTML = '<div class="hint" style="margin-bottom:6px">Updated ' + esc(d.now) + ' · only open items are shown <button class="grey sm" onclick="dsLoad()">⟳ Refresh</button></div><div class="dsg">' + h + '</div>';
+  $('dsB').innerHTML = '<div class="hint" style="margin-bottom:6px">Updated ' + esc(d.now) + ' · only open items are shown <button class="grey sm" onclick="dsLoad()">⟳ Refresh</button> <button class="pri sm" onclick="annOpen()">📢 Announce</button></div><div class="dsg">' + h + '</div>';
   if (d.tasks) {
     const t = d.tasks, row = (x, mine) => '<div class="dst' + (x.over ? ' od' : '') + '"><b>' + (x.priv ? '🔒 ' : '') + esc(x.title) + '</b><div class="hint">' + (mine ? (x.by && x.by !== x.to ? 'from ' + esc(tkWho(x.by)) + ' · ' : '') : 'to ' + esc(tkWho(x.to)) + ' · ') +
       'due ' + esc(niceD(x.due)) + (x.over ? ' · <b style="color:#C62828">OVERDUE</b>' : '') + ' · ' + esc(x.status) + (x.remAt ? ' · ⏰ ' + esc(x.remAt.slice(5)) : '') + '</div></div>';

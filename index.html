@@ -800,8 +800,12 @@ function paySignA(id){
   });
 }
 function payPrintGo(ids){ toast('Preparing the print…', true); call('payPrint', [PIN, ids], printHtml); }
+/** Saved PDFs / prints get a real file name, not "WORKMEC FZE" (Haroon 5 Dec): the page title is the file name while printing. */
+function printAs(t, fn){ const old = document.title; if (t) document.title = String(t).replace(/[\\/:*?"<>|]+/g, '-'); const back = () => { document.title = old; window.removeEventListener('afterprint', back); };
+  window.addEventListener('afterprint', back); setTimeout(back, 60000); fn(); }
 /** Print a page made by the server (one page per slip). */
 function printHtml(html){
+  const t = (String(html).match(/<title>([^<]*)<\/title>/) || [])[1] || ''; if (t) document.title = t; setTimeout(() => { document.title = 'WORKMEC FZE'; }, 60000);
   const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(f);
   f.onload = () => { setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { const w = window.open(''); if (w) { w.document.write(html); w.document.close(); w.print(); } } setTimeout(() => f.remove(), 60000); }, 600); };
   f.srcdoc = html;
@@ -1435,7 +1439,8 @@ function wlShow(L){
       '</div></div>' +
     (L.pdf ? '<div class="noprint" style="margin-top:10px"><a href="' + esc(L.pdf) + '" target="_blank">📁 PDF copy in Google Drive</a></div>' : '') +
     (L.ev ? '<div class="noprint" style="margin-top:6px"><a href="' + esc(L.ev) + '" target="_blank">📎 Evidence (photo / video)</a></div>' : '') +
-    '<div class="btns noprint"><button class="grey" onclick="$(\'wlM\').style.display=\'none\'">Close</button><button class="pri" onclick="window.print()">🖨 Print / PDF</button></div>';
+    '<div class="btns noprint"><button class="grey" onclick="$(\'wlM\').style.display=\'none\'">Close</button><button class="pri" onclick="printAs(window._wlT, () => window.print())">🖨 Print / PDF</button></div>';
+  window._wlT = 'Warning letter – ' + L.name + ' – ' + niceD(L.ds);
   $('wlM').style.display = 'flex';
 }
 function wlOpen(id){ call('getWarningLetter', [PIN, id], wlShow); }

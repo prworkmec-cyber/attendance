@@ -558,7 +558,7 @@ function doLogin(auto){
   if (!auto) PIN = $('pin').value.trim();
   call('login', [PIN], r => {
     TOK = r.tok; PIN = 'T:' + r.tok; $('pin').value = ''; LAST = Date.now(); sesSave(); $('lo').classList.remove('hidden');
-    window._main = !!r.main; window._role = r.role; if ($('hcB')) $('hcB').style.display = r.main ? '' : 'none';   // 🩺 health check: Haroon only $('myd').classList.remove('hidden'); if (r.bell === false) $('bell').classList.add('hidden'); else { $('bell').classList.remove('hidden'); ntPoll(); pushAuto(); if (/[?&]bell=1/.test(location.search)) setTimeout(ntOpen, 1500); } phLoad(); if (r.role === 'SUP') setTimeout(() => { qBar(); qSync(); }, 500);
+    window._main = !!r.main; window._role = r.role; if ($('hcB')) $('hcB').style.display = r.main ? '' : 'none';   /* 🩺 health check: Haroon only */ $('myd').classList.remove('hidden'); if (r.bell === false) $('bell').classList.add('hidden'); else { $('bell').classList.remove('hidden'); ntPoll(); pushAuto(); if (/[?&]bell=1/.test(location.search)) setTimeout(ntOpen, 1500); } phLoad(); if (r.role === 'SUP') setTimeout(() => { qBar(); qSync(); }, 500);
     $('login').classList.add('hidden');
     if (r.role === 'ADMIN') { $('adm').classList.remove('hidden'); $('hdr').textContent = r.name || 'Admin'; admTabs(r.tabs); mkFold(); loadStaff(); if (tabOk('appr')) apLoad(); pg('dash'); }
     else if (r.role === 'WORKER') { $('wrk').classList.remove('hidden'); $('hdr').textContent = 'Hello ' + r.name; wkLoad(); }

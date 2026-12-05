@@ -2500,23 +2500,28 @@ function dsDraw(d){
   if (d.live) h += box('live', '👷 Today', err(d.live) || d.live.map(x => '<div style="margin-bottom:6px"><b>' + (x.shift === 'DAY' ? '☀ Day' : '🌙 Night') + '</b> <span class="hint">' + esc(x.day) + ' ' + esc(niceD(x.ds)) + (x.now ? ' · ● now' : '') + '</span>' +
       '<div class="dsr">' + big(x.c.IN, 'In', '#2E7D32') + big(x.c.OUT, 'Left') + big(x.c.LV, 'Leave', '#B26A00') + big(x.c.NO, 'Not in', x.c.NO ? '#C62828' : '#666') + '</div>' +
       (x.notIn.length && x.now ? '<div class="hint">Not in: ' + x.notIn.map(esc).join(', ') + '</div>' : '') + '</div>').join(''), d.live.some && d.live.some(x => x.now && x.c.NO));
-  if (d.appr) { const a = d.appr, n = (a.leave || 0) + (a.docs || 0) + (a.reqs || 0);
+  if (d.appr && (d.appr.err || (d.appr.leave || 0) + (d.appr.docs || 0) + (d.appr.reqs || 0))) { const a = d.appr, n = (a.leave || 0) + (a.docs || 0) + (a.reqs || 0);
     h += box('appr', '🔔 Waiting for you', err(a) || ('<div class="dsr">' + big(a.leave, 'Leave', a.leave ? '#C62828' : '#666') + big(a.docs, 'Documents', a.docs ? '#C62828' : '#666') + big(a.reqs, 'Requests', a.reqs ? '#C62828' : '#666') + '</div>' +
       (a.leaveNames && a.leaveNames.length ? '<div class="hint">' + a.leaveNames.map(esc).join(' · ') + '</div>' : n ? '' : '<div class="hint">Nothing waiting 👍</div>')), n > 0); }
-  if (d.vac) { const v = d.vac;
+  if (d.vac && (d.vac.err || (d.vac.on || []).length || (d.vac.booked || []).length || (d.vac.due || []).length || d.vac.nodate)) { const v = d.vac;
     h += box('ls', '✈ Vacations', err(v) || ('<div class="dsr">' + big((v.on || []).length, 'On vacation', '#1565C0') + big((v.booked || []).length, 'Booked', '#6A1B9A') + big((v.due || []).length, 'Due ≤30 days', (v.due || []).length ? '#B26A00' : '#666') + '</div>' +
       (v.on || []).map(x => '<div class="hint">✈ ' + av(x.name) + esc(x.name) + (x.back ? ' – back ' + esc(niceD(x.back)) : '') + '</div>').join('') +
       (v.booked || []).map(x => '<div class="hint">📅 ' + av(x.name) + esc(x.name) + ' from ' + esc(niceD(x.from)) + '</div>').join('') +
       (v.due || []).slice(0, 5).map(x => '<div class="hint">✅ ' + av(x.name) + esc(x.name) + ' eligible ' + esc(niceDY(x.next)) + '</div>').join('') +
       (v.nodate ? '<div class="hint">❓ ' + v.nodate + ' without joining date / history</div>' : ''))); }
-  if (d.exp) h += box(tabOk('staff') ? 'staff' : 'co', '📄 Documents expiring (30 days)', err(d.exp) || (!d.exp.length ? '<div class="hint">Nothing expires in the next 30 days 👍</div>' :
+  if (d.exp && (d.exp.err || d.exp.length)) h += box(tabOk('staff') ? 'staff' : 'co', '📄 Documents expiring (30 days)', err(d.exp) || (!d.exp.length ? '<div class="hint">Nothing expires in the next 30 days 👍</div>' :
       d.exp.map(x => '<div>' + (x.days < 0 ? '🔴' : x.days <= 15 ? '🟠' : '🟡') + ' <b>' + av(x.name) + esc(x.name) + '</b> – ' + esc(x.doc) + ' · ' + esc(niceDY(x.exp)) + ' <span class="hint">(' + (x.days < 0 ? 'expired' : x.days + ' d') + ')</span></div>').join('')), d.exp.length > 0);
-  if (d.pro) h += box('pro', '🛂 PRO', err(d.pro) || ('<div class="dsr">' + big(d.pro.open, 'Open cases') + big(d.pro.visas, 'New visas') + big(d.pro.due.length, 'Due now', d.pro.due.length ? '#C62828' : '#666') + '</div>' +
+  if (d.pro && (d.pro.err || d.pro.open || d.pro.hold || (d.pro.due || []).length)) h += box('pro', '🛂 PRO', err(d.pro) || ('<div class="dsr">' + big(d.pro.open, 'Open cases') + big(d.pro.visas, 'New visas') + big(d.pro.due.length, 'Due now', d.pro.due.length ? '#C62828' : '#666') + '</div>' +
       d.pro.due.map(x => '<div class="hint">' + (x.late ? '🔴 ' : '➡ ') + esc(x.who) + ' – ' + esc(x.next) + '</div>').join('')), d.pro.due && d.pro.due.length > 0);
-  if (d.slips && (d.slips.disp || []).length) h += box('hr', '⚠ Salary slips – not correct (' + d.slips.disp.length + ')', err(d.slips) || (d.slips.disp.map(x => '<div style="padding:6px 0;border-top:1px solid var(--line)"><b>' + av(x.name) + esc(x.name) + '</b> <span class="hint">' + esc(x.label) + ' · ' + aed(x.amt) + '</span><div class="hint">“' + esc(x.note) + '”</div><button class="pri sm" style="margin-top:4px" onclick="dsSlip(\'' + x.id + '\')">Reply</button></div>').join('') + (d.slips.wait ? '<div class="hint" style="margin-top:6px">' + d.slips.wait + ' more slip(s) waiting for signature</div>' : '')), true);
+  if (d.slips) (d.slips.err ? [d.slips] : d.slips).forEach(M => { if (M.err) { h += box('hr', '✍ Salary slips', err(M)); return; }   // stays until everyone signed (Haroon 5 Dec)
+    const pc = M.total ? Math.round(M.signed / M.total * 100) : 0;
+    h += box('hr', '✍ Salary slips – ' + esc(M.label) + ' · ' + M.signed + ' / ' + M.total + ' signed', '<div style="height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:2px 0 8px"><div style="height:100%;width:' + pc + '%;background:#2E7D32"></div></div>' +
+      M.disp.map(x => '<div style="padding:6px 0;border-top:1px solid var(--line)"><b style="color:#C62828">⚠ ' + av(x.name) + esc(x.name) + '</b> <span class="hint">says not correct · ' + aed(x.amt) + '</span><div class="hint">“' + esc(x.note) + '”</div><button class="pri sm" style="margin-top:4px" onclick="dsSlip(\'' + x.id + '\')">Reply</button></div>').join('') +
+      (M.ready ? '<div class="hint" style="margin-top:6px">📤 ' + M.ready + ' not sent yet – tap to open Salary slips and send (Cash / Bank)</div>' : '') +
+      (M.wait.length ? '<div class="hint" style="margin-top:6px">⏳ Not signed yet (' + M.wait.length + '): ' + M.wait.map(esc).join(', ') + '</div>' : ''), M.disp.length > 0); });
   if (d.pay) h += box('hr', '💼 Payroll – ' + esc(d.pay.label || ''), err(d.pay) || ('<div class="dsr">' + big(hrAed(d.pay.total).replace('AED ', ''), 'Workers so far (AED)') + big(hrAed(d.pay.mgTotal).replace('AED ', ''), 'Management (AED)') + '</div>' +
       '<div class="hint">' + d.pay.workers + ' workers · advances / loans / deductions ' + hrAed(d.pay.ded) + ' · month closes ' + esc(d.pay.closeOn) + '</div>'));
-  $('dsB').innerHTML = '<div class="hint" style="margin-bottom:6px">Updated ' + esc(d.now) + ' <button class="grey sm" onclick="dsLoad()">⟳ Refresh</button></div><div class="dsg">' + h + '</div>';
+  $('dsB').innerHTML = '<div class="hint" style="margin-bottom:6px">Updated ' + esc(d.now) + ' · only open items are shown <button class="grey sm" onclick="dsLoad()">⟳ Refresh</button></div><div class="dsg">' + h + '</div>';
   if (d.tasks) {
     const t = d.tasks, row = (x, mine) => '<div class="dst' + (x.over ? ' od' : '') + '"><b>' + (x.priv ? '🔒 ' : '') + esc(x.title) + '</b><div class="hint">' + (mine ? (x.by && x.by !== x.to ? 'from ' + esc(tkWho(x.by)) + ' · ' : '') : 'to ' + esc(tkWho(x.to)) + ' · ') +
       'due ' + esc(niceD(x.due)) + (x.over ? ' · <b style="color:#C62828">OVERDUE</b>' : '') + ' · ' + esc(x.status) + (x.remAt ? ' · ⏰ ' + esc(x.remAt.slice(5)) : '') + '</div></div>';

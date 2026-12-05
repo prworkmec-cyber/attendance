@@ -2190,6 +2190,9 @@ function myWork(open){
 function ntGo(p){
   $('modal').style.display = 'none';
   if (p === 'me') { if (window._role === 'SUP') myWork(true); else if (window._role === 'WORKER') wkLoad(); return; }
+  if (/^pay:/.test(p || '')) { const id = p.slice(4);   // ⏰ slip reminder → open that slip to sign (Haroon 5 Dec)
+    if (window._role === 'WORKER') call('workerView', [PIN], v => { wkDraw(v); const k = (v.pays || []).findIndex(x => x.id === id); if (k >= 0) wkPay(k); });
+    else if (window._role === 'SUP') myWork(true); return; }
   if (window._role === 'ADMIN') { if (p && !/^sig:/.test(p)) pg(p); }
   else if (window._role === 'WORKER') wkLoad();
   else if (/^sig:/.test(p || '')) call('getRoster', [PIN], d => { render(d); sigGo(p.slice(4)); });

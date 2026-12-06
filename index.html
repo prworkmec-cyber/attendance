@@ -2012,21 +2012,34 @@ function prShow(name, d, x){
 const docKey = s => String(s || '').replace(/\W+/g, '_');
 const prFilesHtml = doc => { const l = ((window._pd || {}).files || []).filter(f => f.doc === doc);
   return l.map(f => '<div class="hint" style="margin:2px 0">📄 ' + esc(f.name) + ' · ' + esc(niceDY(f.at)) + ' <a href="#" onclick="prDocOpen(\'' + f.id + '\');return false">👁 View</a> · <a href="#" style="color:#C62828" onclick="prDocDel(\'' + f.id + '\');return false">Remove</a></div>').join(''); };
-const prUpBtn = doc => '<label class="grey sm" style="display:inline-block;margin-top:4px;padding:5px 10px;border-radius:8px;background:#6B7280;color:#fff;cursor:pointer;font-size:13px">📎 Upload copy<input type="file" accept="image/*,application/pdf" style="display:none" onchange="prDocUp(this,' + "'" + esc(doc).replace(/'/g, '') + "'" + ')"></label><div id="pfF_' + docKey(doc) + '" data-label="' + esc(doc) + '">' + prFilesHtml(doc) + '</div>';
+/* Haroon 6 Dec: every document – 📷 Camera, 🖼 Gallery / file, or drag & drop (computer) */
+const prUpBtns = doc => { const d = esc(doc).replace(/'/g, ''), lb = 'display:inline-block;padding:5px 10px;border-radius:8px;color:#fff;cursor:pointer;font-size:13px';
+  return '<div class="pfDrop" data-doc="' + d + '" ondragover="prDrag(event,this,1)" ondragleave="prDrag(event,this,0)" ondrop="prDrop(event,this)" style="margin-top:4px;padding:6px;border:2px dashed var(--line);border-radius:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">' +
+    '<label style="' + lb + ';background:#1F4E78">📷 Camera<input type="file" accept="image/*" capture="environment" style="display:none" onchange="prDocUp(this,\'' + d + '\')"></label>' +
+    '<label style="' + lb + ';background:#6B7280">🖼 Gallery / file<input type="file" accept="image/*,application/pdf" multiple style="display:none" onchange="prDocUp(this,\'' + d + '\')"></label>' +
+    '<span class="hint" style="margin:0">or drag &amp; drop here</span></div>'; };
+const prUpBtn = doc => prUpBtns(doc) + '<div id="pfF_' + docKey(doc) + '" data-label="' + esc(doc) + '">' + prFilesHtml(doc) + '</div>';
+function prDrag(e, el, on){ e.preventDefault(); el.style.borderColor = on ? '#1F4E78' : ''; el.style.background = on ? 'rgba(31,78,120,.08)' : ''; }
+function prDrop(e, el){ prDrag(e, el, 0); const fs = e.dataTransfer && e.dataTransfer.files; if (fs && fs.length) prDocUp({ files: fs, closest: s => el.closest(s), value: '' }, el.dataset.doc); }
 function prFilesRedraw(){ document.querySelectorAll('[id^="pfF_"]').forEach(el => { el.innerHTML = prFilesHtml(el.dataset.label || ''); }); }
 function prDocUp(inp, doc){
   if (!doc) { const l = inp.closest('.pfm') && inp.closest('.pfm').querySelector('.l'); doc = l ? l.value.trim() : ''; }
   if (!doc) { toast('Write the detail name first', false); inp.value = ''; return; }
-  const f = inp.files && inp.files[0]; if (!f) return;
-  const name = window._pd.name, send = (data) => call('profDoc', [PIN, name, doc, data, f.name], d => { window._pd = Object.assign(window._pd, { files: d.files }); prFilesRedraw(); toast(doc + ' copy saved', true); });
+  const list = [...(inp.files || [])]; try { inp.value = ''; } catch (e) {} if (!list.length) return;
+  const name = window._pd.name, next = () => { const f = list.shift(); if (f) prDocOne(f, doc, name, next); };   // one after another
+  next();
+}
+function prDocOne(f, doc, name, next){
+  const send = (data) => call('profDoc', [PIN, name, doc, data, f.name], d => { window._pd = Object.assign(window._pd, { files: d.files }); prFilesRedraw(); toast(doc + ' copy saved' + (f.name ? ' – ' + f.name : ''), true); next(); }, e => { toast(f.name + ': ' + e, false); next(); });
   if (f.type === 'application/pdf') {
-    if (f.size > 8e6) { toast('PDF too large (max 8 MB)', false); return; }
+    if (f.size > 8e6) { toast(f.name + ': PDF too large (max 8 MB)', false); next(); return; }
     const rd = new FileReader(); rd.onload = () => send(rd.result); rd.readAsDataURL(f); return;
   }
+  if (!/^image\//.test(f.type)) { toast(f.name + ': only photos or PDF', false); next(); return; }
   const img = new Image(), url = URL.createObjectURL(f);
   img.onload = () => { URL.revokeObjectURL(url); const c = document.createElement('canvas'), sc = Math.min(1, 1600 / Math.max(img.width, img.height));
     c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); send(c.toDataURL('image/jpeg', 0.8)); };
-  img.onerror = () => toast('Could not read the file', false); img.src = url;
+  img.onerror = () => { toast(f.name + ': could not read the file', false); next(); }; img.src = url;
 }
 function prDocOpen(id){
   call('profDocGet', [PIN, window._pd.name, id], r => {
@@ -2044,7 +2057,7 @@ function prMoreAdd(m){
   m = m || {}; const el = document.createElement('div'); el.className = 'pfm'; el.style.cssText = 'border-top:1px solid var(--line);padding-top:6px;margin-top:6px';
   el.innerHTML = '<div class="row"><input class="l" placeholder="Detail name (e.g. Visa)" value="' + esc(m.label || '') + '" style="flex:1"><button class="grey sm" onclick="this.closest(\'.pfm\').remove()">✕</button></div>' +
     '<div class="row" style="margin-top:4px"><input class="n" placeholder="Number" value="' + esc(m.no || '') + '" style="flex:1"><input class="e" type="date" value="' + esc(m.exp || '') + '" style="flex:1" title="Expiry (optional)"></div>' +
-    '<label class="grey sm" style="display:inline-block;margin-top:4px;padding:5px 10px;border-radius:8px;background:#6B7280;color:#fff;cursor:pointer;font-size:13px">📎 Upload copy<input type="file" accept="image/*,application/pdf" style="display:none" onchange="prDocUp(this,\'' + esc(m.label || '').replace(/'/g, '') + '\')"></label>' +
+    prUpBtns(m.label || '') +
     (m.label ? '<div id="pfF_' + docKey(m.label) + '" data-label="' + esc(m.label) + '">' + prFilesHtml(m.label) + '</div>' : '<div class="hint">Save the detail name first, then upload</div>');
   $('pfMore').appendChild(el);
 }

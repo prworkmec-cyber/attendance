@@ -1988,8 +1988,8 @@ function prOpen(name){
 }
 function prShow(name, d, x){
     window._pd = d;
-    ask({ title: '👤 ' + name, names: [name], yes: 'Save', en: d.group + ' – documents with an expiry date are emailed to management 30 and 15 days before they expire.',
-      html: '<div style="text-align:center;margin:6px 0">' + (d.photoData ? '<img src="' + d.photoData + '" style="max-width:140px;max-height:160px;border-radius:8px">' : '<div class="hint">No photo</div>') +
+    ask({ title: '👤 ' + name, names: [name], yes: 'Save', en: d.group + ' – documents with an expiry date: reminders 30 and 15 days before, then every day from 10 days before until the new date is saved.',
+      html: '<div style="text-align:center;margin:6px 0"><span id="pfPh">' + (d.photoData ? '<img src="' + d.photoData + '" style="max-width:140px;max-height:160px;border-radius:8px">' : '<div class="hint">No photo</div>') + '</span>' +
           '<br><label class="grey" style="display:inline-block;margin-top:6px;padding:8px 12px;border-radius:8px;background:#6B7280;color:#fff;cursor:pointer">📷 ' + (d.photoData ? 'Change photo' : 'Add photo') + '<input type="file" accept="image/*" style="display:none" onchange="prPhoto(this)"></label></div>' +
         (x ? '<div style="border-top:1px solid var(--line);margin-top:8px;padding-top:4px"><b>Payslip details</b> <span class="hint">(payslip and Salary Statement)</span>' + prF('pfFull', 'Full name (as on payslip)', x.full) + prF('pfId', 'EID or passport No.', x.id) + prF('pfDesig', 'Designation', x.desig) + '</div>' : '') +
         prF('pfJoin', 'Joining date', d.join, 'date') + prF('pfEmail', 'Email', d.email, 'email') + prF('pfMob', 'Mobile (UAE)', d.mobile, 'tel') + prF('pfHome', 'Home country contact (name / phone)', d.home) +
@@ -2074,7 +2074,7 @@ function prPhoto(inp){
       if (q > 0.45) q -= 0.1; else w = Math.round(w * 0.8);
     }
     if (out.length >= 46000) { toast('Photo too large – try again', false); return; }
-    thumbOf(out).then(tb => call('profPhoto', [PIN, name, out, tb], () => { PH.v = ''; phLoad(); toast('Photo saved', true); $('modal').style.display = 'none'; prLoad(); prOpen(name); }));
+    thumbOf(out).then(tb => call('profPhoto', [PIN, name, out, tb], () => { PH.v = ''; phLoad(); toast('Photo saved', true); window._pd.photoData = out; const ph = $('pfPh'); if (ph) ph.innerHTML = '<img src="' + out + '" style="max-width:140px;max-height:160px;border-radius:8px">'; inp.value = ''; /* Haroon 6 Dec: the profile stays open – typed details are not lost */ }));
   };
   img.onerror = () => toast('Could not read the photo', false);
   img.src = url;

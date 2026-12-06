@@ -515,7 +515,7 @@ function tick(){
 }
 setInterval(tick, 1000); tick();
 const RO_FN = /^(serverNow|penHistory|login|getRoster|list|get|notifications|notifOld|photoMap|pushKey|myDocs|myDocGet|profList|profGet|profDocGet|coList|coFileGet|proList|proFeeFile|vacList|dashData|hrMonth|hrSlip|hrMgSlip|adminLive|adminGet|leaveStats|staffInfo|workerView|docReqList|docReqFile|checkOutPreview|tgCheck)/;
-const SLOW_FN = /^(healthNow|payList|payTest|payStart|paySup|paySignAdmin|payReopen|payPrint|myPayView|myPaySign|myPayDispute|myPayDownload|checkIn|checkOut|checkInMany|checkOutMany|checkOutPreview|warnEvidence|mySubmit|mySubmitAll|mySave|profDoc|profPhoto|coFile|proFee|addLeaveDoc|updateSlipsNow|closeMonthNow|preCloseNow|hrMonth|dashData|createSlip|signLsReceipt|addWarning|signWarning|signReq|lsToSup|penSigAdd|penDelDays|setLeaveSalary|addPenalty|addPenaltyDays|hr\w+)$/;
+const SLOW_FN = /^(healthNow|payList|payTest|payStart|paySup|paySignAdmin|payReopen|payPrint|payPdf|paySignAgain|myPayView|myPaySign|myPayDispute|myPayDownload|checkIn|checkOut|checkInMany|checkOutMany|checkOutPreview|warnEvidence|mySubmit|mySubmitAll|mySave|profDoc|profPhoto|coFile|proFee|addLeaveDoc|updateSlipsNow|closeMonthNow|preCloseNow|hrMonth|dashData|createSlip|signLsReceipt|addWarning|signWarning|signReq|lsToSup|penSigAdd|penDelDays|setLeaveSalary|addPenalty|addPenaltyDays|hr\w+)$/;
 let INFLIGHT = 0; const WAITQ = [];
 call('serverNow', [], t => { OFFSET = t - Date.now(); tick(); });
 
@@ -709,7 +709,8 @@ function payDraw(r){
           (x.status === 'Signed' ? ' <span class="hint">' + esc(x.at) + '</span>' : '') + (x.status === 'Disputed' ? '<div class="hint">' + esc(x.note) + '</div>' : '') + '</div></td>' +
           '<td style="text-align:right;white-space:nowrap;border-top:1px solid var(--line)"><button class="grey xs" title="View" onclick="payView(\'' + x.id + '\')">👁</button> <button class="grey xs" title="Print" onclick="payPrintGo([\'' + x.id + '\'])">🖨</button>' +
           (/^(Waiting|Disputed)$/.test(x.status) ? ' <button class="out xs" title="Sign here" onclick="paySignA(\'' + x.id + '\')">✍</button> <button class="grey xs" title="Send to supervisor" onclick="paySupGo(\'' + x.id + '\')">📤</button>' : '') +
-          (x.status === 'Disputed' ? ' <button class="grey xs" onclick="payReopenGo(\'' + x.id + '\')">↺ Checked</button>' : '') + '</td></tr>').join('') + '</table>' +
+          (x.status === 'Disputed' ? ' <button class="grey xs" onclick="payReopenGo(\'' + x.id + '\')">↺ Checked</button>' : '') +
+          (x.status === 'Signed' ? ' <button class="grey xs" title="Wrong signature – sign again" onclick="paySignAgainGo(\'' + x.id + '\')">↩</button>' : '') + '</td></tr>').join('') + '</table>' +
         (parts.length ? '<div style="margin-top:10px;padding-top:6px;border-top:2px solid var(--line)"><b>💵 Part payments</b> <span class="hint">' + parts.filter(x => x.status === 'Signed').length + ' / ' + parts.length + ' signed · ' + aed(parts.reduce((a, x) => a + x.amt, 0)) + '</span></div><table style="width:100%">' + parts.map(x => '<tr><td style="padding:6px 0;border-top:1px solid var(--line)"><b>' + esc(x.name) + '</b><div>' + st(x) + ' <span class="hint">· ' + aed(x.amt) + '</span>' + (x.status === 'Signed' ? ' <span class="hint">' + esc(x.at) + '</span>' : '') + (x.status === 'Disputed' ? '<div class="hint">' + esc(x.note) + '</div>' : '') + '</div></td>' +
           '<td style="text-align:right;white-space:nowrap;border-top:1px solid var(--line)"><button class="grey xs" title="View" onclick="payView(\'' + x.id + '\')">👁</button> <button class="grey xs" title="Print" onclick="payPrintGo([\'' + x.id + '\'])">🖨</button>' +
           (/^(Waiting|Disputed)$/.test(x.status) ? ' <button class="out xs" title="Sign here" onclick="paySignA(\'' + x.id + '\')">✍</button> <button class="grey xs" title="Send to supervisor" onclick="paySupGo(\'' + x.id + '\')">📤</button> <button class="grey xs" title="Remove" onclick="ppDel(\'' + x.id + '\')">🗑</button>' : '') + '</td></tr>').join('') + '</table>' : '') + '</div>'; }).join('')) +
@@ -819,6 +820,10 @@ function paySupGo(id){ const x = payRow(id); call('paySup', [PIN, id], r => { pa
 function payReopenGo(id){ const x = payRow(id); ask({ title: 'Checked', names: [x.name], yes: 'Send back to sign', txt: 'Your reply – ' + x.name + ' sees it (e.g. why the amount is correct)', en: 'What ' + x.name + ' said:\n' + x.note + '\n' + (x.why ? 'The reply below was written automatically from his attendance and slip – check it, change it if needed, then send.' : 'Write your reply below.') + ' He gets it as a notification and is asked to sign again. (A correction goes as bonus / deduction in the current month.)' }, () => call('payReopen', [PIN, id, $('mTxt').value.trim()], r => { payDraw(r); toast('Sent back to ' + x.name + ' with your reply', true); }));
   if (x.why) { $('mTxt').value = x.why; $('mTxt').rows = 9; } }
 /** ⚠ Dashboard → disputed slip: open the slips and the reply in one tap (Haroon 5 Dec). */
+/** ↩ Haroon 6 Dec: wrong signature – the slip goes back to "Waiting" and the supervisor is asked to take the signature again. */
+function paySignAgainGo(id){ const x = payRow(id); ask({ title: '↩ Sign again', names: [x.name], yes: 'Ask to sign again', warn: true, txt: 'Why (e.g. wrong signature)',
+  en: x.name + ' – ' + x.label + ' is already signed.\nThe signature is removed from the slip (the old copy stays in Drive) and the supervisor is asked to take his signature again.' },
+  () => { const w = $('mTxt').value.trim(); if (!w) { toast('Write why', false); return; } call('paySignAgain', [PIN, id, w], r => { payDraw(r); toast(x.name + ': sent to the supervisor to sign again', true); }); }); }
 function dsSlip(id){ call('payList', [PIN], r => { payDraw(r); payReopenGo(id); }); }
 function paySignA(id){
   const x = payRow(id);
@@ -828,19 +833,33 @@ function paySignA(id){
     ask({ title: 'Refused to sign', names: [x.name], yes: 'Yes, he refused', warn: true, en: 'Record that ' + x.name + ' REFUSED to sign his salary slip?\nYou are recorded as the witness.' }, () => go(''));
   });
 }
-function payPrintGo(ids){ toast('Preparing the print…', true); call('payPrint', [PIN, ids], printHtml); }
+function payPrintGo(ids){ toast('Preparing the print…', true); call('payPrint', [PIN, ids], h => printHtml(h, ids)); }
+/** 📤 Haroon 6 Dec: share slips as a PDF (WhatsApp, email…). The PDF is made first; the button works once it says "Share PDF" (the phone only allows sharing straight after a tap). */
+function pdfArm(ids, btn){
+  btn.disabled = true; btn.textContent = '⏳ Preparing PDF…';
+  call('payPdf', [PIN, ids], r => {
+    const b = atob(r.data), u8 = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u8[i] = b.charCodeAt(i);
+    const file = new File([u8], r.name, { type: 'application/pdf' });
+    btn.disabled = false; btn.textContent = '📤 Share PDF';
+    btn.onclick = () => {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: r.name.replace(/\.pdf$/, '') }).catch(() => {}); return; }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = r.name; document.body.appendChild(a); a.click(); a.remove();   // computer: download the PDF
+    };
+  }, e => { btn.disabled = false; btn.textContent = '📤 Try again'; btn.onclick = () => pdfArm(ids, btn); toast(e, false); });
+}
 /** Saved PDFs / prints get a real file name, not "WORKMEC FZE" (Haroon 5 Dec): the page title is the file name while printing. */
 function printAs(t, fn){ const old = document.title; if (t) document.title = String(t).replace(/[\\/:*?"<>|]+/g, '-'); const back = () => { document.title = old; window.removeEventListener('afterprint', back); };
   window.addEventListener('afterprint', back); setTimeout(back, 60000); fn(); }
 /** Print a page made by the server (one page per slip). */
-function printHtml(html){
+function printHtml(html, ids){
   const t = (String(html).match(/<title>([^<]*)<\/title>/) || [])[1] || ''; if (t) document.title = t; setTimeout(() => { document.title = 'WORKMEC FZE'; }, 60000);
   if (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {   // Haroon 6 Dec: iPhone blocks printing a hidden page – show it first, print on a tap
     const ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#fff;display:flex;flex-direction:column';
-    ov.innerHTML = '<div class="row" style="padding:8px;gap:8px;padding-top:max(8px,env(safe-area-inset-top));border-bottom:1px solid #ddd"><button class="pri" style="flex:1">🖨 Print / Save PDF</button><button class="grey">✕ Close</button></div><iframe style="flex:1;border:0;width:100%"></iframe>';
+    ov.innerHTML = '<div class="row" style="padding:8px;gap:8px;padding-top:max(8px,env(safe-area-inset-top));border-bottom:1px solid #ddd"><button class="pri" style="flex:1">📤 Share PDF</button><button class="grey">🖨 Print</button><button class="grey">✕ Close</button></div><iframe style="flex:1;border:0;width:100%"></iframe>';
     const fr = ov.querySelector('iframe'), bt = ov.querySelectorAll('button');
-    bt[0].onclick = () => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { toast('Could not open printing', false); } };
-    bt[1].onclick = () => { ov.remove(); document.title = 'WORKMEC FZE'; };
+    if (ids) pdfArm(ids, bt[0]); else bt[0].remove();
+    bt[1].onclick = () => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { toast('Could not open printing', false); } };
+    bt[2].onclick = () => { ov.remove(); document.title = 'WORKMEC FZE'; };
     document.body.appendChild(ov); fr.srcdoc = html; return;
   }
   const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(f);
@@ -923,9 +942,9 @@ function payView(id){
   call('payPrint', [PIN, [id]], html => {
     const o = document.createElement('div');
     o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;flex-direction:column;padding:10px;box-sizing:border-box';
-    o.innerHTML = '<div class="row" style="gap:8px;margin-bottom:8px"><button class="grey" style="flex:1" onclick="this.closest(\'div[style*=fixed]\').remove()">✕ Close</button><button class="pri" style="flex:1" onclick="payPrintGo([\'' + id + '\'])">🖨 Print</button></div>';
+    o.innerHTML = '<div class="row" style="gap:8px;margin-bottom:8px"><button class="grey" style="flex:1" onclick="this.closest(\'div[style*=fixed]\').remove()">✕ Close</button><button class="pri" style="flex:1" onclick="payPrintGo([\'' + id + '\'])">🖨 Print</button><button class="pri" style="flex:1">📤 Share PDF</button></div>';
     const f = document.createElement('iframe'); f.style.cssText = 'flex:1;width:100%;border:0;border-radius:8px;background:#fff'; f.srcdoc = html;
-    o.appendChild(f); document.body.appendChild(o);
+    o.appendChild(f); document.body.appendChild(o); pdfArm([id], o.querySelectorAll('button')[2]);
   });
 }
 function hrClose(){ $('hrM').style.display = 'none'; hrLoad(); }

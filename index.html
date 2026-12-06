@@ -835,6 +835,14 @@ function printAs(t, fn){ const old = document.title; if (t) document.title = Str
 /** Print a page made by the server (one page per slip). */
 function printHtml(html){
   const t = (String(html).match(/<title>([^<]*)<\/title>/) || [])[1] || ''; if (t) document.title = t; setTimeout(() => { document.title = 'WORKMEC FZE'; }, 60000);
+  if (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {   // Haroon 6 Dec: iPhone blocks printing a hidden page – show it first, print on a tap
+    const ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#fff;display:flex;flex-direction:column';
+    ov.innerHTML = '<div class="row" style="padding:8px;gap:8px;padding-top:max(8px,env(safe-area-inset-top));border-bottom:1px solid #ddd"><button class="pri" style="flex:1">🖨 Print / Save PDF</button><button class="grey">✕ Close</button></div><iframe style="flex:1;border:0;width:100%"></iframe>';
+    const fr = ov.querySelector('iframe'), bt = ov.querySelectorAll('button');
+    bt[0].onclick = () => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { toast('Could not open printing', false); } };
+    bt[1].onclick = () => { ov.remove(); document.title = 'WORKMEC FZE'; };
+    document.body.appendChild(ov); fr.srcdoc = html; return;
+  }
   const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(f);
   f.onload = () => { setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { const w = window.open(''); if (w) { w.document.write(html); w.document.close(); w.print(); } } setTimeout(() => f.remove(), 60000); }, 600); };
   f.srcdoc = html;

@@ -689,7 +689,7 @@ function tgConnect(){
 }
 function tgTest(){ call('tgTest', [PIN], m => toast(m, true)); }
 /* ---- 💼 HR: payroll overview, payslip view, changes, bonus/deduction, increments ---- */
-const hrAed = n => 'AED ' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const hrAed = n => 'AED ' + Math.round(Number(n || 0)).toLocaleString('en-US');   // Haroon 6 Dec: whole dirhams everywhere
 function hrLoad(){ call('hrMonth', [PIN], hrList); }
 /* ---- 💰 PAYDAY (Haroon 23 Nov): signed salary slips – archive for admins, print for accounts ---- */
 const PAYST = { Ready: ['Not sent', '#6B7280'], Waiting: ['⏳ Waiting', '#B26A00'], Signed: ['✅ Signed', '#2E7D32'], Disputed: ['⚠ Not correct', '#C62828'] };
@@ -1811,7 +1811,7 @@ function qBeacon(){ try { if (!navigator.sendBeacon || !navigator.onLine) return
 setInterval(() => { if (navigator.onLine) qSync(); }, 30000);
 /* ---- 👤 WORKER APP: own month, view only + leave requests ---- */
 const RQ_T = { AV: 'Annual vacation', EL: 'Emergency leave', PL: 'Personal leave (unpaid)', SL: 'Sick leave' };
-const wAed = n => 'AED ' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const wAed = n => 'AED ' + Math.round(Number(n || 0)).toLocaleString('en-US');
 const rqDays = q => niceD(q.from) + (q.days > 1 ? ' – ' + niceD(q.to) + ' (' + q.days + ' days)' : '');
 const rqState = q => q.dec === 'Approved' ? '<span class="wtag" style="background:#E8F5E9;color:#2E7D32">Approved – paid</span>' : q.dec === 'Unpaid' ? '<span class="wtag" style="background:#E3F2FD;color:#1565C0">Approved – unpaid</span>'
   : q.dec === 'Refused' ? '<span class="wtag" style="background:#FDECEA;color:#C62828">Refused</span>' : q.dec === 'Cancelled' ? '<span class="wtag" style="background:#EEF2F7;color:#6B7280">Cancelled</span>'
@@ -2880,7 +2880,7 @@ function tSave(){
     });
 }
 /* ---- admin: advances & loans ---- */
-const aed = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' AED';
+const aed = n => Math.round(Number(n) || 0).toLocaleString('en-US') + ' AED';
 function vDraw(list){
   $('vList').innerHTML = !list.length ? 'No advances yet.' : '<b>Recent advances</b><table style="width:100%">' + list.map(a =>
     '<tr><td>' + esc(niceD(a.ds)) + '</td><td>' + av(a.name) + esc(a.name) + (a.note ? '<br><small>' + esc(a.note) + '</small>' : '') + '</td><td><b>' + aed(a.amt) + '</b><br><small>by ' + esc(a.by) + '</small></td>' +

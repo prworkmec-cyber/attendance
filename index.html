@@ -1749,6 +1749,126 @@ function navGo(k){
   NAVSIG = ''; navTick();
 }
 const hidB = id => !$(id) || $(id).classList.contains('hidden');
+/* 📖 Haroon 7 Dec: admin guide inside the app – type 1–2 words (e.g. "advance", "close month", "pin") and the steps appear. */
+const GUIDE = [
+// ---- Daily attendance
+['Attendance', 'Check in / check out a whole shift', 'checkin checkout attendance shift supervisor punch bulk select all',
+ ['Supervisor opens the app → his shift list.', 'Untick anyone who is NOT at work (no reason = day stays blank).', 'Tap "Check In selected" (or "Check Out selected" at the end of the shift).', 'If there is no internet the tap is kept on the phone with its time and sent by itself later.']],
+['Attendance', 'Worker is absent with a reason (sick, leave, day off)', 'absent leave sick sl el off day dropdown reason mark',
+ ['Do this BEFORE pressing Check In.', 'On the shift list pick the reason in the worker\'s drop-down.', 'Press "Mark leave" in the box that opens – the worker is unticked and locked, and his day is saved with the reason.', 'Sunday "Leave / Day off" stays paid (H). Sick / emergency leave go to Approvals.']],
+['Attendance', 'Fix a wrong or missing check-in / check-out time', 'correct wrong time missing checkout forgot edit fix admin set',
+ ['Menu → Attendance → "▸ One worker" (or "▸ Whole shift (bulk)" for many).', 'Pick the worker(s) and the date, type the check-in and/or check-out time (24 h, e.g. 18:05).', 'Write a note (why) and press Save.', 'The hours, overtime and payslip update by themselves.']],
+['Attendance', 'Remove a wrong check-in (worker did not come)', 'undo checkin remove wrong delete day blank',
+ ['Ask Haroon – a wrong check-in is removed from the Daily Log by the admin.', 'Until then do NOT check the worker out, or he gets hours he did not work.']],
+['Attendance', 'See who is at work now', 'live who present now at work today',
+ ['Menu → 👷 Live → ⟳ Refresh.', 'Both shifts are shown with check-in times; missing check-outs are marked.']],
+['Attendance', 'Penalty hours or penalty days', 'penalty deduct hours days late punishment',
+ ['Menu → Attendance → "▸ Penalty".', 'Pick worker, date, hours or days, write the reason.', 'The worker signs (✍ Signature) – then it is deducted on his payslip.', 'Remove: same page → Remove next to the penalty.']],
+['Attendance', 'Give a warning letter', 'warning letter discipline evidence video',
+ ['Menu → Attendance → "▸ Warnings" → ⚠ Give warning.', 'Write what happened; add photo or 🎥 video if needed.', 'The worker signs; 📄 Letter opens the printable warning letter.']],
+// ---- Approvals
+['Approvals', 'Approve sick leave / emergency leave / early check-out', 'approve sick leave paid unpaid early out approval pending',
+ ['Bottom bar → ✅ Approvals.', 'Open the request, look at the certificate if there is one.', '"✓ Approve (paid)" or "Mark unpaid" / "Approve unpaid" or "✗ Refuse".', 'The payslip updates by itself.']],
+['Approvals', 'Worker leave request (asked from his phone)', 'leave request worker asked holiday permission',
+ ['Approvals shows it as a leave request.', '"✓ Approve (paid)", "Approve unpaid" or "✗ Refuse" – the worker gets a notification.']],
+['Approvals', 'Sick leave certificate – upload or view', 'certificate medical document sick upload view rotate',
+ ['Approvals or Attendance → the sick day → 📎 Upload document (camera or photo).', '📄 View certificate opens it; ⟳ Rotate + 💾 Save turned if it is sideways.']],
+// ---- Salary / HR
+['Salary', 'See this month\'s payslips', 'payslip salary slip month hr payroll view',
+ ['Menu → 💼 HR. Tap a worker to open his payslip.', '⟳ Update recalculates all slips from the attendance (normally automatic).', 'All amounts are whole dirhams (50 fils and up → up).']],
+['Salary', 'Change salary / increment', 'increment raise salary change basic food other allowance',
+ ['HR → worker → "+ New salary / increment" (or ✏ Change).', 'Enter the month it starts, basic, food and other allowance.', 'It applies from that month on; the Salary Index is updated.', 'If someone typed a new salary directly in the Salary Index, HR shows "Salary Index changed – confirm": ✓ Apply only if it is a real change, otherwise Ignore.']],
+['Salary', 'Bonus or extra deduction for one month', 'bonus benefit deduction extra fine allowance one time',
+ ['HR → worker → "+ Bonus / benefit" or "+ Deduction".', 'Amount + reason → it shows on that month\'s payslip and the statement.', 'Remove: Remove next to it.']],
+['Salary', 'Check the month before closing', 'check before closing audit verify month end',
+ ['HR → "Check before closing".', 'It lists missing check-outs, open approvals and anything that does not add up – fix those first.']],
+['Salary', 'Close the month (salaries)', 'close month end salary statement monthly',
+ ['On the 1st of the month: HR → "Close <month> now" (also runs by itself).', 'It makes the Salary Statement tab + PDF, keeps a copy of every payslip ("Payslips – <month>" in Drive / Payslips), emails the statement and moves the slips to the new month.']],
+['Salary', 'Send slips to sign (pay day)', 'pay day sign slips cash bank wps send signature',
+ ['HR → ✍ Salary slips → choose 💵 Cash or 🏦 Bank (WPS).', 'Workers with a login sign on their phone; for others tap 📤 to send it to the supervisor, or ✍ to sign here.', 'Reminders go every morning until signed.']],
+['Salary', 'Worker says his salary is not correct (dispute)', 'dispute not correct complaint salary wrong reply',
+ ['The slip shows "Disputed" (also on the dashboard).', 'Tap ↺ Checked – a reply is written automatically from his attendance; check/change it and send.', 'He gets it as a notification and is asked to sign again. A correction goes as bonus/deduction next month.']],
+['Salary', 'Wrong signature – sign again', 'wrong signature sign again resign redo',
+ ['HR → ✍ Salary slips → ↩ next to the signed slip.', 'Write why → the slip goes back to Waiting and the supervisor is asked again. The old copy stays in Drive.']],
+['Salary', 'Print or share payslips (WhatsApp / email)', 'print share pdf whatsapp email download slip',
+ ['HR → ✍ Salary slips → 🖨 Print all / Print signed, or 👁 on one slip.', 'Wait until the button says 📤 Share PDF, then tap it → WhatsApp, Mail, Files.', 'On a computer the same button downloads the PDF.']],
+['Salary', 'Part payment (pay part of the salary early)', 'part payment advance salary partial early cash',
+ ['HR → ✍ Salary slips → 💵 Part payment.', 'Fill the amounts → "Send part receipts to sign".', 'The final slip later shows what was already paid.']],
+['Salary', 'Salary statement (PDF)', 'statement monthly pdf all salaries total',
+ ['HR → 📊 Statements → choose the month → the final PDF.', 'The statement file in Drive is "SALARY STATEMENT"; each month is its own tab.']],
+['Salary', 'Old payslips (previous months)', 'previous old past slips history archive',
+ ['HR → worker → 📜 Previous salary slips.', 'Every closed month is also kept as "Payslips – <month>" in Drive / WORKMEC Attendance / Payslips.']],
+['Salary', 'Gratuity (end of service)', 'gratuity end of service eos final settlement',
+ ['HR → 🧾 Gratuity (end of service). Admins only – never shown to workers.', 'Set the joining date if missing (Save date).']],
+['Salary', 'Health check', 'health check problems errors weekly',
+ ['HR → 🩺 Health check → ↻ Run again. It also comes every Monday.', 'Green = fine; anything orange needs a look.']],
+// ---- Money
+['Money', 'Give an advance', 'advance money cash loan small',
+ ['Menu → 💵 Advances & Loans → + Advance.', 'Worker, date, amount, note → Save advance. It is deducted on that month\'s payslip.', 'Wrong one? Delete next to it (before the month is closed).']],
+['Money', 'Loan with monthly instalments', 'loan instalment monthly repay',
+ ['Menu → 💵 Advances & Loans → loan form: amount + monthly instalment → Save loan.', 'The instalment is deducted every month until paid.']],
+// ---- Vacations
+['Vacation', 'Annual vacation', 'vacation annual leave travel holiday ticket av',
+ ['Menu → ✈ Vacations → ✈ Annual vacation… (or on the shift list).', 'Dates, leave salary paid or not. The worker is locked out of check-in until he is back.', 'Back early: ✅ Allow check-in. Longer: ➕ Extend vacation. Cancel: Cancel vacation.']],
+['Vacation', 'Emergency leave', 'emergency leave el urgent home',
+ ['✈ Vacations → Emergency leave… → dates and reason. Approve paid/unpaid in Approvals.']],
+['Vacation', 'Leave salary – mark paid', 'leave salary paid receipt signature',
+ ['✈ Vacations → the worker → Mark paid → ✍ Take signature now (receipt).']],
+// ---- Staff
+['Staff', 'Add a new worker', 'new worker add staff join employee hire',
+ ['Menu → Staff → "Add worker + create payslip".', 'Full PASSPORT name (no short names), shift, salary → it creates his payslip and Daily Log entries.', 'Then open his 👤 profile and add documents.']],
+['Staff', 'Worker documents (passport, visa, Emirates ID, insurance)', 'documents passport visa emirates id insurance upload expiry',
+ ['Staff → worker → 👤 Profile.', 'Type number + expiry date, then 📷 Camera, 🖼 Gallery / file, or drag & drop for each document.', 'Press Save (the photo of the worker saves at once).', 'Reminders: 30 and 15 days before, then every day from 10 days before until the new date is saved.']],
+['Staff', 'Change a worker\'s shift', 'shift change day night move',
+ ['Staff → worker → change shift → pick DAY/NIGHT and the date it starts.']],
+['Staff', 'Worker leaves the company', 'remove worker left resign terminate inactive',
+ ['Staff → worker → set not active (history stays). Do gratuity first (HR → Gratuity).']],
+// ---- Logins
+['Logins', 'Worker / supervisor cannot log in – new phone', 'login phone reset new phone blocked linked',
+ ['Menu → Settings → Logins & PINs → the person → Reset phone.', 'Tell him to open the app from the home-screen icon, not from a WhatsApp link.']],
+['Logins', 'Forgot PIN / change PIN', 'pin password forgot change',
+ ['Settings → Logins & PINs → the person → Set PIN.']],
+['Logins', 'Add a new admin or supervisor login', 'add login admin supervisor access pages',
+ ['Settings → Logins & PINs → + Add login → name, role, PIN.', '"Pages" chooses which menu pages he may open; 🔔 turns his notifications on/off.']],
+['Logins', 'Phone blocked after wrong PINs', 'blocked wrong pin unblock locked',
+ ['Settings → Logins & PINs → Unblock (or "Allow new phones again").']],
+// ---- Communication
+['Messages', 'Send an announcement', 'announcement message notice everyone broadcast',
+ ['Home (dashboard) → 📢 Announce → choose who (admins, supervisors, both, everyone) → 📢 Send.', 'Seen is recorded automatically when it appears on their screen.']],
+['Messages', 'Give a task', 'task job assign work todo',
+ ['Menu → 📋 Tasks → Give task → who, what, deadline.', 'They tap ✅ Acknowledge; you see status there.']],
+['Messages', 'Turn on notifications / install the app', 'notification bell install home screen app',
+ ['🔔 Turn on notifications → allow. ⬇ Install WORKMEC as an app (iPhone: Share → Add to Home Screen).']],
+// ---- Company / PRO
+['Company', 'Company documents (trade licence, etc.)', 'company trade licence documents expiry',
+ ['Menu → 🏢 Company → ➕ Add company document → number, expiry, file.', 'Expiry reminders go to the admins.']],
+['Company', 'PRO case (visa, renewal…)', 'pro visa renewal case government fee',
+ ['Menu → 🛂 PRO → ➕ New case → steps and ➕ Add fee → 💾 Save.']],
+// ---- Rules
+['Rules', 'Sunday and holidays – who is paid', 'sunday off day holiday paid h overtime',
+ ['Sunday blank = paid off day (H). Worked Sunday = all hours overtime.', '"Leave / Day off" marked on a Sunday is also paid (H).']],
+['Rules', 'Late, grace time and short days', 'late grace deduction short early out minutes',
+ ['Late more than the grace minutes: each started hour late is deducted.', 'Early check-out: supervisor picks the reason; sick/other waits for your approval.']],
+['Rules', 'Names – always passport names', 'name passport spelling rename full name',
+ ['Use the full passport name everywhere. Renaming a worker later must be done by the app admin (Haroon) – it changes the Daily Log, payslips and statement together.']],
+];
+function guideOpen(){
+  let m = $('guideM'); if (m) m.remove();
+  m = document.createElement('div'); m.id = 'guideM'; m.style.cssText = 'position:fixed;inset:0;z-index:9500;background:var(--bg,#fff);display:flex;flex-direction:column';
+  m.innerHTML = '<div style="padding:10px;padding-top:max(10px,env(safe-area-inset-top));border-bottom:1px solid var(--line)"><div class="row" style="gap:8px;align-items:center"><b style="flex:1;font-size:18px">📖 Guide</b><button class="grey sm" onclick="$(\'guideM\').remove()">✕ Close</button></div>' +
+    '<input id="gQ" type="search" placeholder="Type 1–2 words… e.g. advance, close month, pin" style="width:100%;margin-top:8px;font-size:16px" oninput="guideDraw()"></div><div id="gL" style="flex:1;overflow:auto;padding:8px 10px calc(80px + env(safe-area-inset-bottom))"></div>';
+  document.body.appendChild(m); guideDraw(); setTimeout(() => $('gQ').focus(), 50);
+}
+function guideDraw(){
+  const q = String($('gQ').value || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').trim(), w = q ? q.split(/\s+/) : [];
+  const hits = GUIDE.map((g, i) => { const tt = g[1].toLowerCase(), all = (g[0] + ' ' + g[1] + ' ' + g[2] + ' ' + g[3].join(' ')).toLowerCase(), words = all.split(/[^a-z0-9]+/);
+    let sc = 0; for (const x of w) { const inW = words.some(y => y.indexOf(x) === 0); if (!inW && all.indexOf(x) < 0) return null; sc += (tt.indexOf(x) >= 0 ? 3 : 0) + (g[2].indexOf(x) >= 0 ? 2 : 0) + (inW ? 1 : 0); }
+    return { g, i, sc }; }).filter(Boolean).sort((a, b) => b.sc - a.sc || a.i - b.i);
+  let sec = '';
+  $('gL').innerHTML = hits.length ? hits.map(h => { const head = !w.length && h.g[0] !== sec ? '<div style="margin:12px 2px 4px;font-weight:bold;color:var(--blue)">' + esc(sec = h.g[0]) + '</div>' : '';
+    return head + '<details class="card" style="margin:6px 0;padding:10px"' + (w.length && hits.length <= 2 ? ' open' : '') + '><summary style="font-weight:bold;cursor:pointer">' + esc(h.g[1]) + (w.length ? ' <span class="hint">· ' + esc(h.g[0]) + '</span>' : '') + '</summary><ol style="margin:8px 0 0 18px;padding:0">' + h.g[3].map(s => '<li style="margin:4px 0">' + esc(s) + '</li>').join('') + '</ol></details>'; }).join('')
+    : '<div class="hint" style="margin:16px 4px">Nothing found – try another word (e.g. "slip", "leave", "login").</div>';
+}
 /** ☰ Menu: every page this admin may open, as a list that slides up from the bottom. */
 function navMenu(){
   let m = $('navM');
@@ -1757,7 +1877,7 @@ function navMenu(){
   const cur = (document.querySelector('#tabs button.on') || {}).dataset || {};
   const bt = [...document.querySelectorAll('#tabs button')].filter(b => b.style.display !== 'none');
   m.innerHTML = '<div style="position:absolute;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));background:#fff;border-radius:14px 14px 0 0;padding:12px 12px 8px;max-height:70vh;overflow:auto;box-shadow:0 -4px 16px rgba(0,0,0,.15)">' +
-    '<div style="font-weight:bold;margin:0 4px 8px">☰ Menu</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+    '<div style="font-weight:bold;margin:0 4px 8px">☰ Menu</div><button class="pri" style="width:100%;margin-bottom:8px;padding:12px" onclick="navClose();guideOpen()">📖 Guide – how to do…</button><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
     bt.map(b => '<button class="' + (b.dataset.p === cur.p ? 'pri' : 'grey') + '" style="padding:12px 8px;text-align:left" onclick="navPick(\'' + b.dataset.p + '\')">' + esc(b.textContent) + '</button>').join('') + '</div></div>';
   m.style.display = 'block';
 }

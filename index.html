@@ -893,7 +893,7 @@ function hrList(r){
         '<div class="row" style="margin-top:4px"><button class="in sm" onclick="hrIxYes(' + i + ')">✓ Apply</button><button class="grey sm" onclick="hrIxNo(' + i + ')">Ignore</button></div></div>').join('') + '</div>' : '') +
     '<table class="hrt" style="width:100%"><tr><th>Worker</th><th class="r">Days</th><th class="r">OT h</th><th class="r">Gross</th></tr>' +
     rows.map(x => (x.shift !== g ? (g = x.shift, '<tr><td colspan="4" style="font-weight:bold;color:var(--blue);padding-top:12px">' + esc(x.shift) + ' SHIFT</td></tr>') : '') +
-      '<tr class="w" onclick="hrOpen(\'' + esc(x.name).replace(/'/g, "\\'") + '\')"><td>' + av(x.name) + esc(x.name) + (x.ded ? ' <span class="hint">−' + x.ded + '</span>' : '') + (x.bonus ? ' <span class="hint" style="color:#2E7D32">+' + x.bonus + '</span>' : '') + '</td><td class="r">' + x.days + '</td><td class="r">' + x.ot + '</td><td class="r"><b>' + hrAed(x.gross) + '</b></td></tr>').join('') +
+      '<tr class="w" onclick="hrOpen(\'' + esc(x.name).replace(/'/g, "\\'") + '\')"><td>' + av(x.name) + esc(x.name) + hrShSel(x.name, x.shift) + (x.ded ? ' <span class="hint">−' + x.ded + '</span>' : '') + (x.bonus ? ' <span class="hint" style="color:#2E7D32">+' + x.bonus + '</span>' : '') + '</td><td class="r">' + x.days + '</td><td class="r">' + x.ot + '</td><td class="r"><b>' + hrAed(x.gross) + '</b></td></tr>').join('') +
     '<tr><td colspan="3"><b>Total (' + r.rows.length + ' workers)</b></td><td class="r"><b>' + hrAed(r.total) + '</b></td></tr>' +
     (r.mg && r.mg.length ? '<tr><td colspan="4" style="font-weight:bold;color:var(--blue);padding-top:16px">MANAGEMENT <span class="hint">(full month, no attendance)</span></td></tr>' +
       r.mg.map(x => '<tr class="w" onclick="hrMgOpen(\'' + esc(x.key) + '\')"><td>' + av(x.name) + esc(x.name) + (x.ded ? ' <span class="hint">−' + x.ded + '</span>' : '') + (x.bonus ? ' <span class="hint" style="color:#2E7D32">+' + x.bonus + '</span>' : '') + '</td><td class="r">–</td><td class="r">–</td><td class="r"><b>' + hrAed(x.gross) + '</b></td></tr>').join('') +
@@ -931,12 +931,21 @@ function hrPerson(name){
 }
 /** After a change (shift, remove, profile saved…) the open profile shows the new state. */
 function hrPfRedraw(){ const el = $('hrPf'); if (el && window._hpN && $('hrM').style.display === 'block') el.outerHTML = hrPf(window._hpN); }
+/** Day / Night dropdown on each worker's line in the HR list (Haroon 11 Dec). Tapping it does not open the worker. */
+function hrShSel(name, sh){
+  return ' <select class="hrSh" style="font-size:12px;padding:1px 2px;margin-left:4px" onclick="event.stopPropagation()" onchange="hrShGo(\'' + jsq(name) + '\',this)"><option' + (sh === 'DAY' ? ' selected' : '') + '>DAY</option><option' + (sh === 'NIGHT' ? ' selected' : '') + '>NIGHT</option></select>';
+}
+function hrShGo(name, sel){
+  const i = (window._staff || []).findIndex(r => r.name === name);
+  if (i < 0) { toast('Worker list still loading – try again in a moment'); sel.value = sel.value === 'DAY' ? 'NIGHT' : 'DAY'; return; }
+  chShift(i, sel);
+}
 /** Under the payroll table: people who are not on this month's payslips. */
 function hrOthers(r){
   const on = {}; r.rows.forEach(x => on[x.name] = 1);
   const l = bySh((window._staff || []).filter(x => !on[x.name])); if (!l.length) return '';
   return '<div style="font-weight:bold;color:var(--blue);padding-top:16px">NOT ON PAYSLIPS <span class="hint">(temporary, removed, no payslip)</span></div>' +
-    l.map(x => '<div class="row w" style="padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer" onclick="hrPerson(\'' + jsq(x.name) + '\')"><span style="flex:1">' + av(x.name) + esc(x.name) + ' <span class="hint">' + esc(x.shift) + '</span></span><span class="hint">' +
+    l.map(x => '<div class="row w" style="padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer" onclick="hrPerson(\'' + jsq(x.name) + '\')"><span style="flex:1">' + av(x.name) + esc(x.name) + hrShSel(x.name, x.shift) + '</span><span class="hint">' +
       (x.temp ? (x.active ? '⏱ Temporary' : '⏱ Temp ended') : !x.active ? 'Removed' : 'No payslip') + '</span></div>').join('');
 }
 function hrIxYes(i){
@@ -3266,7 +3275,7 @@ function tog(i){
 function chShift(i, sel){
   const r = window._staff[i], to = sel.value;
   ask({ title: 'Change shift', en: 'Move ' + r.name + ' to ' + to + ' shift from today?' },
-    () => call('changeShift', [PIN, r.name, to], x => { drawStaff(x); toast('Shift changed', true); }),
+    () => call('changeShift', [PIN, r.name, to], x => { drawStaff(x); if (window._hrR && $('hrL')) { window._hrR.rows.forEach(y => { if (y.name === r.name) y.shift = to; }); hrList(window._hrR); } toast('Shift changed', true); }),
     () => { sel.value = r.shift; });
 }
 </script>

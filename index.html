@@ -205,7 +205,7 @@ button.wait{opacity:.5;filter:grayscale(1);cursor:progress;pointer-events:none}
 
   <div id="adm" class="hidden">
     <div class="tabs" id="tabs">
-      <button data-p="dash" onclick="pg('dash')">📊 Dashboard</button><button data-p="live" onclick="pg('live')">👷 Live</button><button data-p="appr" onclick="pg('appr')">🔔 Approvals<span id="apBadge" class="apb"></span></button><button data-p="task" onclick="pg('task')">📋 Tasks</button><button data-p="hr" onclick="pg('hr')">💼 HR</button><button data-p="att" onclick="pg('att')">Attendance</button><button data-p="staff" onclick="pg('staff')">Staff</button><button data-p="money" onclick="pg('money')">💵 Advances &amp; Loans</button><button data-p="ls" onclick="pg('ls')">✈ Vacations</button><button data-p="pro" onclick="pg('pro')">🛂 PRO</button><button data-p="co" onclick="pg('co')">🏢 Company</button><button data-p="set" onclick="pg('set')">Settings</button>
+      <button data-p="dash" onclick="pg('dash')">📊 Dashboard</button><button data-p="live" onclick="pg('live')">👷 Live</button><button data-p="appr" onclick="pg('appr')">🔔 Approvals<span id="apBadge" class="apb"></span></button><button data-p="task" onclick="pg('task')">📋 Tasks</button><button data-p="hr" onclick="pg('hr')">💼 HR</button><button data-p="att" onclick="pg('att')">Attendance</button><button data-p="money" onclick="pg('money')">💵 Advances &amp; Loans</button><button data-p="ls" onclick="pg('ls')">✈ Vacations</button><button data-p="pro" onclick="pg('pro')">🛂 PRO</button><button data-p="co" onclick="pg('co')">🏢 Company</button><button data-p="set" onclick="pg('set')">Settings</button>
     </div>
     <div id="pgT" class="pgt"></div>
     <div class="card" data-pg="live">
@@ -222,25 +222,15 @@ button.wait{opacity:.5;filter:grayscale(1);cursor:progress;pointer-events:none}
       <div class="row" style="margin:8px 0;gap:8px"><button class="pri" style="flex:1" onclick="stOpen()">📊 Statements</button><button class="pri" style="flex:1" onclick="payOpen()">✍ Salary slips</button></div>
       <button class="grey" style="width:100%;margin-bottom:8px" onclick="grOpen()">🧾 Gratuity (end of service)</button>
       <button class="grey" id="hcB" style="width:100%;margin-bottom:8px;display:none" onclick="hcOpen()">🩺 Health check</button>
-      <div class="hint">Tap a worker to open his payslip.</div>
+      <div class="hint">Tap a worker to open everything about him: profile, documents, shift, payslip and earlier slips.</div>
       <div id="hrL" style="margin-top:8px"></div>
     </div>
-    <div class="card" data-pg="dash"><div id="dsB">Loading…</div></div>
-    <div class="card" data-pg="dash" id="dsTc"><div id="dsT"></div></div>
-    <div class="card" data-pg="task">
-      <b>New task</b>
-      <input id="tkTitle" placeholder="Task title" maxlength="120" style="width:100%;margin-top:8px">
-      <textarea id="tkDet" rows="3" maxlength="1500" placeholder="Details (optional)" style="width:100%;margin-top:6px;font-size:15px;padding:8px;border-radius:8px;border:1px solid var(--line);font-family:inherit"></textarea>
-      <div class="row" style="margin-top:6px"><label style="flex:1">Start<br><input type="date" id="tkStart" style="width:100%"></label><label style="flex:1">Due<br><input type="date" id="tkDue" style="width:100%"></label></div>
-      <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:bold"><input type="checkbox" id="tkPriv" class="chk" onchange="$('tkToBox').style.display = this.checked ? 'none' : ''"> 🔒 Private – only for me (nobody else sees it)</label>
-      <div id="tkToBox" style="margin-top:6px">Assign to: <span id="tkTo"></span></div>
-      <div style="margin-top:8px"><b>⏰ Reminder</b> <span class="hint">(optional – to the person's bell, phone and own email)</span>
-        <div class="row" style="margin-top:4px"><input type="datetime-local" id="tkRem" style="flex:2;min-width:180px"><select id="tkRep" style="flex:1"><option>Once</option><option value="Daily">Every day</option><option value="Weekly">Every week</option></select></div></div>
-      <button class="pri" style="width:100%;margin-top:8px" onclick="tkAdd()">Give task</button>
+    <div class="card" data-pg="hr">
+      <div class="row"><b style="flex:1">⚠ Documents expiring (30 days)</b><button class="grey sm" onclick="prLoad()">⟳</button></div>
+      <div id="prSoon" style="margin-top:6px">Loading…</div>
     </div>
-    <div class="card" data-pg="task"><div class="row"><b style="flex:1">Timeline</b><button class="grey sm" onclick="tkLoad()">Refresh</button></div><div id="tkA"></div></div>
-    <div class="card" data-pg="staff">
-      <b>Add worker</b>
+    <div class="card" data-pg="hr">
+      <b>➕ Add worker <span class="hint" style="font-weight:normal">monthly salary or temporary</span></b>
       <div class="row" style="margin-top:6px;gap:14px"><label><input type="radio" name="nType" value="M" checked onchange="nType()"> Monthly salary</label><label><input type="radio" name="nType" value="T" onchange="nType()"> ⏱ Temporary (daily wage)</label></div>
       <div class="row" style="margin-top:8px">
         <input id="nName" placeholder="Full name (as on payslip)" style="flex:2;min-width:140px">
@@ -272,6 +262,20 @@ button.wait{opacity:.5;filter:grayscale(1);cursor:progress;pointer-events:none}
       </div>
       <button class="pri" id="nGo" style="width:100%;margin-top:8px" onclick="addW()">Add worker + create payslip</button>
     </div>
+    <div class="card" data-pg="dash"><div id="dsB">Loading…</div></div>
+    <div class="card" data-pg="dash" id="dsTc"><div id="dsT"></div></div>
+    <div class="card" data-pg="task">
+      <b>New task</b>
+      <input id="tkTitle" placeholder="Task title" maxlength="120" style="width:100%;margin-top:8px">
+      <textarea id="tkDet" rows="3" maxlength="1500" placeholder="Details (optional)" style="width:100%;margin-top:6px;font-size:15px;padding:8px;border-radius:8px;border:1px solid var(--line);font-family:inherit"></textarea>
+      <div class="row" style="margin-top:6px"><label style="flex:1">Start<br><input type="date" id="tkStart" style="width:100%"></label><label style="flex:1">Due<br><input type="date" id="tkDue" style="width:100%"></label></div>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:bold"><input type="checkbox" id="tkPriv" class="chk" onchange="$('tkToBox').style.display = this.checked ? 'none' : ''"> 🔒 Private – only for me (nobody else sees it)</label>
+      <div id="tkToBox" style="margin-top:6px">Assign to: <span id="tkTo"></span></div>
+      <div style="margin-top:8px"><b>⏰ Reminder</b> <span class="hint">(optional – to the person's bell, phone and own email)</span>
+        <div class="row" style="margin-top:4px"><input type="datetime-local" id="tkRem" style="flex:2;min-width:180px"><select id="tkRep" style="flex:1"><option>Once</option><option value="Daily">Every day</option><option value="Weekly">Every week</option></select></div></div>
+      <button class="pri" style="width:100%;margin-top:8px" onclick="tkAdd()">Give task</button>
+    </div>
+    <div class="card" data-pg="task"><div class="row"><b style="flex:1">Timeline</b><button class="grey sm" onclick="tkLoad()">Refresh</button></div><div id="tkA"></div></div>
     <div class="card" data-pg="att"><div class="row" style="flex-wrap:wrap;gap:6px">
       <button id="swOne" class="grey" style="flex:1" onclick="attMode('one')">▸ One worker</button>
       <button id="swBulk" class="grey" style="flex:1" onclick="attMode('bulk')">▸ Whole shift (bulk)</button>
@@ -431,11 +435,7 @@ button.wait{opacity:.5;filter:grayscale(1);cursor:progress;pointer-events:none}
       <div id="wpL" style="margin-top:6px">Loading…</div>
     </div>
     <div class="card" data-pg="set"><button class="pri" style="width:100%" onclick="setSiteHere()">📍 Set company location = my current position</button></div>
-    <div class="card" data-pg="staff">
-      <div class="row"><b style="flex:1">⚠ Documents expiring (30 days)</b><button class="grey sm" onclick="prLoad()">⟳</button></div>
-      <div id="prSoon" style="margin-top:6px">Loading…</div>
-    </div>
-    <div class="card" data-pg="staff">
+    <div class="card" data-pg="staff-old" style="display:none">
       <b>👤 Staff details</b>
       <div class="hint">Tap a name to open his profile: photo, joining date, contacts, payslip details (full name, EID, designation), passport, Emirates ID, insurance and document copies. Expiry dates are emailed to management 30 and 15 days before.</div>
       <table id="staff" style="margin-top:6px"></table>
@@ -901,7 +901,43 @@ function hrList(r){
     (r.closeOn ? '<div class="card" style="margin-top:12px;background:#F8FAFC"><b>📅 Month close</b>' +
       (r.closed ? '<div style="margin-top:4px">✅ ' + esc(r.closed) + ' – closed</div>' : '') +
       '<div style="margin-top:2px">⏳ ' + esc(r.label) + ' – closes on ' + esc(r.closeOn) + ' at 07:00</div>' +
-      '<div class="row"><button class="grey sm" onclick="hrPre()">Check before closing</button>' + (r.over ? '<button class="out sm" onclick="hrCloseNow(\'' + esc(r.label) + '\')">Close ' + esc(r.label) + ' now</button>' : '') + '</div></div>' : '');
+      '<div class="row"><button class="grey sm" onclick="hrPre()">Check before closing</button>' + (r.over ? '<button class="out sm" onclick="hrCloseNow(\'' + esc(r.label) + '\')">Close ' + esc(r.label) + ' now</button>' : '') + '</div></div>' : '') +
+    '<div id="hrOt">' + hrOthers(r) + '</div>';
+  window._hrR = r;
+}
+/* ---- 👤 One HR profile per worker (Haroon 11 Dec): profile, documents, shift, remove / restore, temp slip – all on his HR page ---- */
+const jsq = n => esc(String(n).replace(/\\/g, '\\\\').replace(/'/g, "\\'"));   // name inside onclick='…' (also names with an apostrophe)
+function hrPf(name){
+  const st = window._staff || [], i = st.findIndex(r => r.name === name), r = st[i], q = jsq(name);
+  const p = ((window._prof || {}).people || []).find(x => x.name === name);
+  const btn = (cls, txt, fn) => '<button class="' + cls + ' sm" onclick="' + fn + '">' + txt + '</button>';
+  let h = '<div class="card" id="hrPf"><b>👤 Profile</b>' + prSub(name);
+  if (r && r.temp) h += '<div class="hint"><b style="color:#B26A00">⏱ TEMP</b> · AED ' + esc(r.temp.wage) + '/day (' + esc(r.temp.rate) + '/h) · from ' + esc(niceD(r.temp.start)) + (r.temp.end ? ' to ' + esc(niceD(r.temp.end)) : '') + '</div>';
+  if (r) h += '<div class="row" style="margin-top:6px;gap:8px;align-items:center;flex-wrap:wrap"><label>Shift <select onchange="chShift(' + i + ',this)"><option' + (r.shift === 'DAY' ? ' selected' : '') + '>DAY</option><option' + (r.shift === 'NIGHT' ? ' selected' : '') + '>NIGHT</option></select></label>' +
+    '<span>' + (r.active ? 'Active' : '<span class="flag">' + (r.temp ? 'Temp ended' : 'Removed') + '</span>') + '</span>' + (r.tabOk || r.temp ? '' : ' <span class="flag">No payslip</span>') + '</div>';
+  h += '<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">' + (p ? btn('pri', '👤 Details &amp; documents', "prOpen('" + q + "')") : '') + btn('grey', '📄 Docs', "wDocs('" + q + "')");
+  if (r) {
+    if (r.temp) h += btn('grey', '🧾 Slip', "tmpView('" + q + "')");
+    if (!r.temp && !r.tabOk) h += btn('grey', 'Create payslip', 'mkSlip(' + i + ')');
+    h += r.temp && r.active ? btn('out', 'End temp work', "tmpEndGo('" + q + "')") : btn(r.active ? 'out' : 'in', r.active ? 'Remove' : 'Restore', 'tog(' + i + ')');
+  }
+  return h + '</div></div>';
+}
+/** Someone with no payslip this month (temporary, removed, no payslip yet): his profile only. */
+function hrPerson(name){
+  window._hpN = name; window._hs = null;
+  $('hrB').innerHTML = '<div class="row" style="margin-bottom:6px"><button class="grey sm" onclick="hrClose()">← Back</button><b style="flex:1;font-size:17px">' + av(name) + esc(name) + '</b></div>' + hrPf(name);
+  $('hrM').style.display = 'block'; $('hrM').scrollTop = 0;
+}
+/** After a change (shift, remove, profile saved…) the open profile shows the new state. */
+function hrPfRedraw(){ const el = $('hrPf'); if (el && window._hpN && $('hrM').style.display === 'block') el.outerHTML = hrPf(window._hpN); }
+/** Under the payroll table: people who are not on this month's payslips. */
+function hrOthers(r){
+  const on = {}; r.rows.forEach(x => on[x.name] = 1);
+  const l = bySh((window._staff || []).filter(x => !on[x.name])); if (!l.length) return '';
+  return '<div style="font-weight:bold;color:var(--blue);padding-top:16px">NOT ON PAYSLIPS <span class="hint">(temporary, removed, no payslip)</span></div>' +
+    l.map(x => '<div class="row w" style="padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer" onclick="hrPerson(\'' + jsq(x.name) + '\')"><span style="flex:1">' + av(x.name) + esc(x.name) + ' <span class="hint">' + esc(x.shift) + '</span></span><span class="hint">' +
+      (x.temp ? (x.active ? '⏱ Temporary' : '⏱ Temp ended') : !x.active ? 'Removed' : 'No payslip') + '</span></div>').join('');
 }
 function hrIxYes(i){
   const d = window._hrIx[i];
@@ -925,6 +961,7 @@ function hrMgDraw(s){
   const line = (a, b) => '<tr><td>' + a + '</td><td>' + b + '</td></tr>';
   $('hrB').innerHTML =
     '<div class="row" style="margin-bottom:6px"><button class="grey sm" onclick="hrClose()">← Back</button><b style="flex:1;font-size:17px">' + av(s.name) + esc(s.name) + '</b><span class="hint">' + esc(s.label) + '</span></div>' +
+    hrPf(s.key) +
     '<div class="card"><div>' + esc(s.key) + ' · Management</div><div class="hint">Paid the full month – no attendance. Figures go to the Salary Statement (Master Sheet and Salary Index).</div>' +
       '<table class="mt" style="width:100%;margin-top:6px">' + line('Basic', hrAed(s.basic)) + line('Food allowance', hrAed(s.food)) + line('Other allowance', hrAed(s.other)) + line('Fuel allowance', hrAed(s.fuel)) + line('Transport allowance', hrAed(s.transport)) +
       line('Bonus / benefit', '<span style="color:#2E7D32">' + hrAed(s.bonus) + '</span>') + '<tr><td><b>Gross</b></td><td><b>' + hrAed(s.gross) + '</b></td></tr>' +
@@ -962,9 +999,9 @@ function payView(id){
     o.appendChild(f); document.body.appendChild(o); pdfArm([id], o.querySelectorAll('button')[2]);
   });
 }
-function hrClose(){ $('hrM').style.display = 'none'; hrLoad(); }
+function hrClose(){ $('hrM').style.display = 'none'; window._hpN = ''; hrLoad(); }
 function hrDraw(s){
-  window._hs = s;
+  window._hs = s; window._hpN = s.mg ? s.key : s.name;
   if (s.mg) return hrMgDraw(s);
   if (window._hsEdit) return hrSalDraw(s);
   const first = new Date(s.month + '-01T12:00:00').getDay(), cells = [];
@@ -976,6 +1013,7 @@ function hrDraw(s){
   const line = (a, b) => '<tr><td>' + a + '</td><td>' + b + '</td></tr>';
   $('hrB').innerHTML =
     '<div class="row" style="margin-bottom:6px"><button class="grey sm" onclick="hrClose()">← Back</button><b style="flex:1;font-size:17px">' + av(s.name) + esc(s.name) + '</b><span class="hint">' + esc(s.label) + '</span></div>' +
+    hrPf(s.name) +
     '<button class="pri" style="width:100%;margin-bottom:8px" onclick="hrPast()">📜 Previous salary slips</button>' +
     '<div class="card"><div>' + esc(s.full) + ' · ' + esc(s.desig) + ' · ' + esc(s.id) + '</div><div class="hint">Basic ' + hrAed(s.basic) + (s.cur ? ' · salary from ' + esc(s.cur.m) : '') + '</div>' +
       '<div class="cal">' + ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(x => '<div class="h">' + x + '</div>').join('') + cells.join('') + '</div>' +
@@ -1722,7 +1760,7 @@ function sigClear(){ const c = $('sigPad'), x = c.getContext('2d'); x.fillStyle 
   ['pointerup', 'pointercancel'].forEach(t => c.addEventListener(t, () => { down = false; }));
 })();
 /* ---- admin pages ---- */
-const TABNM = { live: '👷 Live', appr: '🔔 Approvals', task: '📋 Tasks', hr: '💼 HR', att: 'Attendance', staff: 'Staff', money: '💵 Advances & Loans', ls: '✈ Vacations', pro: '🛂 PRO', co: '🏢 Company', set: 'Settings' };
+const TABNM = { live: '👷 Live', appr: '🔔 Approvals', task: '📋 Tasks', hr: '💼 HR', att: 'Attendance', money: '💵 Advances & Loans', ls: '✈ Vacations', pro: '🛂 PRO', co: '🏢 Company', set: 'Settings' };
 const TAB_ALL = Object.keys(TABNM);
 const tabOk = p => p === 'dash' || (window._tabs || TAB_ALL).indexOf(p) >= 0;
 function admTabs(t){   // only the pages Haroon allowed for this admin
@@ -1731,7 +1769,7 @@ function admTabs(t){   // only the pages Haroon allowed for this admin
   $('lgCard').style.display = window._main ? '' : 'none';
 }
 const tabBoxes = (cls, sel) => TAB_ALL.map(k => '<label style="display:inline-flex;align-items:center;gap:4px;margin:3px 10px 3px 0;white-space:nowrap"><input type="checkbox" class="' + cls + '" value="' + k + '"' + (sel.indexOf(k) >= 0 ? ' checked' : '') + '>' + esc(TABNM[k]) + '</label>').join('');
-const tabPicked = cls => [...document.querySelectorAll('.' + cls + ':checked')].map(c => c.value);
+const tabPicked = cls => { const t = [...document.querySelectorAll('.' + cls + ':checked')].map(c => c.value); if (t.indexOf('hr') >= 0) t.push('staff'); return t; };   // Haroon 11 Dec: worker profiles moved into HR – HR access includes them
 /* 📱 Bottom bar: built from what this login can do; badges copied from the bell / approvals counters. */
 let NAVSIG = '';
 function navTick(){
@@ -1833,13 +1871,13 @@ const GUIDE = [
  ['✈ Vacations → the worker → Mark paid → ✍ Take signature now (receipt).']],
 // ---- Staff
 ['Staff', 'Add a new worker', 'new worker add staff join employee hire',
- ['Menu → Staff → "Add worker + create payslip".', 'Full PASSPORT name (no short names), shift, salary → it creates his payslip and Daily Log entries.', 'Then open his 👤 profile and add documents.']],
+ ['Menu → 💼 HR → "➕ Add worker" (monthly salary or temporary).', 'Full PASSPORT name (no short names), shift, salary → it creates his payslip and Daily Log entries.', 'Then tap his name in HR → 👤 Details & documents.']],
 ['Staff', 'Worker documents (passport, visa, Emirates ID, insurance)', 'documents passport visa emirates id insurance upload expiry',
- ['Staff → worker → 👤 Profile.', 'Type number + expiry date, then 📷 Camera, 🖼 Gallery / file, or drag & drop for each document.', 'Press Save (the photo of the worker saves at once).', 'Reminders: 30 and 15 days before, then every day from 10 days before until the new date is saved.']],
+ ['💼 HR → tap the worker → 👤 Details & documents.', 'Type number + expiry date, then 📷 Camera, 🖼 Gallery / file, or drag & drop for each document.', 'Press Save (the photo of the worker saves at once).', 'Reminders: 30 and 15 days before, then every day from 10 days before until the new date is saved.']],
 ['Staff', 'Change a worker\'s shift', 'shift change day night move',
- ['Staff → worker → change shift → pick DAY/NIGHT and the date it starts.']],
+ ['💼 HR → tap the worker → Shift → pick DAY or NIGHT (starts today).']],
 ['Staff', 'Worker leaves the company', 'remove worker left resign terminate inactive',
- ['Staff → worker → set not active (history stays). Do gratuity first (HR → Gratuity).']],
+ ['💼 HR → tap the worker → Remove (history stays). Do gratuity first (HR → Gratuity).']],
 // ---- Logins
 ['Logins', 'Worker / supervisor cannot log in – new phone', 'login phone reset new phone blocked linked',
  ['Menu → Settings → Logins & PINs → the person → Reset phone.', 'Tell him to open the app from the home-screen icon, not from a WhatsApp link.']],
@@ -1901,6 +1939,7 @@ function navMenu(){
 function navPick(p){ navClose(); pg(p); window.scrollTo(0, 0); NAVSIG = ''; navTick(); }
 setInterval(navTick, 700);
 function pg(p){
+  if (p === 'staff') p = 'hr';   // Staff is part of HR now (Haroon 11 Dec)
   if (!tabOk(p)) p = 'dash';
   document.querySelectorAll('#adm [data-pg]').forEach(c => c.style.display = c.dataset.pg === p && !(c.id === 'lgCard' && !window._main) ? '' : 'none');
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
@@ -1915,7 +1954,7 @@ function pg(p){
   if (p === 'appr') apLoad();
   if (p === 'att') attShow();
   if (p === 'task') tkLoad();
-  if (p === 'hr') hrLoad();
+  if (p === 'hr') { hrLoad(); prLoad(); }
   if (p === 'live') { liveLoad(); lvsLoad(); }
 }
 /* ---- 📶 NO INTERNET: check-in/out taps are kept on this phone with their time and sent when the internet is back ---- */
@@ -2261,7 +2300,7 @@ function wDocs(name){
   call('profGet', [PIN, name], d => {
     window._pd = d; const f = d.files || [];
     ask({ title: '📄 Documents – ' + name, names: [name], noYes: true,
-          en: f.length ? f.length + ' copy(ies) saved. Tap 👁 View to open.' : 'No document copies saved yet. Upload them in Staff → 👤 Profile.',
+          en: f.length ? f.length + ' copy(ies) saved. Tap 👁 View to open.' : 'No document copies saved yet. Upload them in HR → worker → 👤 Details & documents.',
           html: f.map(x => '<div class="row" style="padding:6px 0;border-top:1px solid var(--line);align-items:center"><span style="flex:1"><b>' + esc(x.doc) + '</b><div class="hint">' + esc(x.name) + ' · ' + esc(niceDY(x.at)) + '</div></span><button class="grey sm" onclick="prDocOpen(\'' + x.id + '\')">👁 View</button></div>').join('') });
   });
 }
@@ -2388,7 +2427,7 @@ function lgDraw(r){
   window._lg = r.list;
   $('lgL').innerHTML = (r.freeze ? '<div class="card" style="border-left:5px solid #C62828;margin:0 0 8px"><b>⛔ New phones cannot log in</b><div class="hint">Paused ' + seenTxt(r.freeze).replace('last active ', '').replace('active ', '') + ' after many wrong passwords from different phones. Phones already linked still work.</div><button class="pri sm" style="margin-top:6px" onclick="lgUnb(\'freeze\', \'new phones\')">Allow new phones again</button></div>' : '') +
     (r.blocked && r.blocked.length ? '<div style="margin-bottom:8px"><b>🚫 Blocked phones (' + r.blocked.length + ')</b><table style="width:100%">' + r.blocked.map(b => '<tr><td>' + esc(b.who ? b.who + '’s phone' : 'Unknown phone') + '<div class="hint">5 wrong passwords · ' + seenTxt(b.at).replace('last active ', '').replace('active ', '') + '</div></td><td style="text-align:right"><button class="grey sm" onclick="lgUnb(\'' + esc(b.dev) + '\', \'' + esc(b.who || 'this phone') + '\')">Unblock</button></td></tr>').join('') + '</table></div>' : '') +
-    '<div>' + r.list.map((x, i) => '<div style="padding:10px 0;border-top:1px solid var(--line)"><div>' + (x.online ? '🟢 ' : '⚪ ') + '<b>' + av(x.name) + esc(x.name) + '</b> <span class="hint">' + esc(x.main ? 'Main admin' : x.shift === 'ADMIN' ? 'Admin' : x.shift + ' supervisor') + (x.hasPin ? '' : ' · no PIN') + ' · ' + seenTxt(x.seen) + ' · ' + phTxt(x.phones, x.main) + '</span>' + (x.tabs ? '<div class="hint">Pages: ' + (x.tabs.length === TAB_ALL.length ? 'all' : x.tabs.map(k => esc(TABNM[k])).join(', ')) + '</div>' : '') + '</div>' +
+    '<div>' + r.list.map((x, i) => '<div style="padding:10px 0;border-top:1px solid var(--line)"><div>' + (x.online ? '🟢 ' : '⚪ ') + '<b>' + av(x.name) + esc(x.name) + '</b> <span class="hint">' + esc(x.main ? 'Main admin' : x.shift === 'ADMIN' ? 'Admin' : x.shift + ' supervisor') + (x.hasPin ? '' : ' · no PIN') + ' · ' + seenTxt(x.seen) + ' · ' + phTxt(x.phones, x.main) + '</span>' + (x.tabs ? '<div class="hint">Pages: ' + (x.tabs.filter(k => TABNM[k]).length === TAB_ALL.length ? 'all' : x.tabs.filter(k => TABNM[k]).map(k => esc(TABNM[k])).join(', ')) + '</div>' : '') + '</div>' +
     '<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px">' + (x.main && !r.main ? '' : '<button class="grey sm" onclick="lgPin(' + i + ')">Set PIN</button>') +  (x.phones ? ' <button class="grey sm" onclick="lgPh(\'' + x.id + '\', \'' + esc(x.name) + '\', ' + !!x.main + ')">' + (x.main ? 'Keep this phone only' : 'Reset phone') + '</button>' : '') + (x.main ? '' : ' <button class="grey sm" title="Notification bell" onclick="lgBell(\'' + x.id + '\', ' + !x.bell + ')">' + (x.bell ? '🔔' : '🔕') + '</button>') + (x.tabs ? ' <button class="grey sm" onclick="lgTabs(' + i + ')">Pages</button>' : '') + (x.main ? '' : ' <button class="out sm" onclick="lgDel(' + i + ')">Remove</button>') + '</div></div>').join('') + '</div>' +
     '<div class="hint">🟢 = logged in on a phone now · last active = last time he used the app · 🔔/🔕 = notification bell shown or hidden</div>' +
     '<div class="row" style="margin-top:8px;align-items:center"><span style="flex:1">All workers – notification bell</span><button class="grey sm" onclick="lgBell(\'workers\', ' + !r.workersBell + ')">' + (r.workersBell ? '🔔 On' : '🔕 Off') + '</button></div>' +
@@ -2726,7 +2765,7 @@ function dsDraw(d){
       (v.booked || []).map(x => '<div class="hint">📅 ' + av(x.name) + esc(x.name) + ' from ' + esc(niceD(x.from)) + '</div>').join('') +
       (v.due || []).slice(0, 5).map(x => '<div class="hint">✅ ' + av(x.name) + esc(x.name) + ' eligible ' + esc(niceDY(x.next)) + '</div>').join('') +
       (v.nodate ? '<div class="hint">❓ ' + v.nodate + ' without joining date / history</div>' : ''))); }
-  if (d.exp && (d.exp.err || d.exp.length)) h += box(tabOk('staff') ? 'staff' : 'co', '📄 Documents expiring (30 days)', err(d.exp) || (!d.exp.length ? '<div class="hint">Nothing expires in the next 30 days 👍</div>' :
+  if (d.exp && (d.exp.err || d.exp.length)) h += box(tabOk('hr') ? 'hr' : 'co', '📄 Documents expiring (30 days)', err(d.exp) || (!d.exp.length ? '<div class="hint">Nothing expires in the next 30 days 👍</div>' :
       d.exp.map(x => '<div>' + (x.days < 0 ? '🔴' : x.days <= 15 ? '🟠' : '🟡') + ' <b>' + av(x.name) + esc(x.name) + '</b> – ' + esc(x.doc) + ' · ' + esc(niceDY(x.exp)) + ' <span class="hint">(' + (x.days < 0 ? 'expired' : x.days + ' d') + ')</span></div>').join('')), d.exp.length > 0);
   if (d.pro && (d.pro.err || d.pro.open || d.pro.hold || (d.pro.due || []).length)) h += box('pro', '🛂 PRO', err(d.pro) || ('<div class="dsr">' + big(d.pro.open, 'Open cases') + big(d.pro.visas, 'New visas') + big(d.pro.due.length, 'Due now', d.pro.due.length ? '#C62828' : '#666') + '</div>' +
       d.pro.due.map(x => '<div class="hint">' + (x.late ? '🔴 ' : '➡ ') + esc(x.who) + ' – ' + esc(x.next) + '</div>').join('')), d.pro.due && d.pro.due.length > 0);
@@ -2976,7 +3015,7 @@ function vacOpen(i){
   const hist = !p.hist.length ? '<div class="hint">No vacation recorded.</div>' : p.hist.map(h => '<div style="padding:4px 0;border-bottom:1px solid var(--line)">' + niceDY(h.from) + ' – ' + niceDY(h.to) + (h.days ? ' (' + h.days + ' days)' : '') + ' · ' + lsTag(h.ls) +
     (h.status ? ' <span class="hint">' + esc(h.status) + '</span>' : '') + (h.note ? ' <span class="hint">– ' + esc(h.note) + '</span>' : '') + (/^App/.test(h.note) && !(p.cur && p.cur.from === h.from) && !(p.plan && p.plan.from === h.from) ? ' <button class="grey sm" onclick="vacDelGo(' + i + ',\'' + h.from + '\')">Remove</button>' : '') + '</div>').join('');
   ask({ title: '✈ ' + p.name, noYes: true, en: p.group + (p.next ? ' · next eligible ' + niceDY(p.next) : ''),
-    html: '<div style="margin:8px 0"><b>Joining date:</b> ' + (p.join ? esc(niceDY(p.join)) : '<span class="hint">not set – Staff → 👤 Staff details</span>') + '</div>' +
+    html: '<div style="margin:8px 0"><b>Joining date:</b> ' + (p.join ? esc(niceDY(p.join)) : '<span class="hint">not set – HR → worker → 👤 Details &amp; documents</span>') + '</div>' +
       '<div style="margin:10px 0"><b>Vacations</b>' + hist + '</div>' +
       '<div style="margin:10px 0"><b>Add a vacation</b> <span class="hint">(taken before the app, or for management). Shorter than the days available? It is saved as Part 1 and the rest stays as balance.</span>' +
       '<div class="row" style="margin-top:4px"><span style="flex:1">First day<br><input id="vaF" type="date" style="width:100%"></span><span style="flex:1">Last day<br><input id="vaT" type="date" style="width:100%"></span></div>' +
@@ -3117,6 +3156,8 @@ function drawStaff(rows){
     '<td style="white-space:nowrap"><button class="grey xs" onclick="wDocs(\'' + esc(r.name).replace(/'/g, "\\'") + '\')">📄 Docs</button> ' + (r.temp ? '<button class="grey xs" onclick="tmpView(window._staff[' + i + '].name)">🧾 Slip</button> ' : '') + (r.temp && r.active ? '<button class="out xs" onclick="tmpEndGo(window._staff[' + i + '].name)">End temp work</button>' : '<button class="' + (r.active ? 'out' : 'in') + ' xs" onclick="tog(' + i + ')">' + (r.active ? 'Remove' : 'Restore') + '</button>') + '</td></tr>'
   ).join('') + prMgmt();
   window._staff = rows;
+  if (window._hrR && $('hrOt')) $('hrOt').innerHTML = hrOthers(window._hrR);   // HR list and open profile use the new list at once
+  hrPfRedraw();
   const keep = $('aWorker').value;
   $('aWorker').innerHTML = grpOpts(rows, r => r.name + (r.active ? '' : ' (removed)'));
   $('aWorker').value = keep;
@@ -3153,7 +3194,7 @@ function addW(){
   ask({ title: 'Add worker', names: [name], yes: 'Add',
         en: $('nShift').value + ' shift · ' + f.desig + ' · ' + f.id + '\nBasic ' + aed(f.basic) + ' · Food ' + aed(f.food) + ' · Other ' + aed(f.other) + '\nHis payslip tab will be created.' },
     () => call('addStaff', [PIN, name, $('nTab').value, $('nShift').value, f], r => {
-      ['nName', 'nTab', 'nId', 'nDesig', 'nBasic', 'nFood', 'nOther'].forEach(k => $(k).value = ''); drawStaff(r); toast(name + ' added – payslip created', true); }));
+      ['nName', 'nTab', 'nId', 'nDesig', 'nBasic', 'nFood', 'nOther'].forEach(k => $(k).value = ''); drawStaff(r); hrLoad(); toast(name + ' added – payslip created', true); }));
 }
 /* ---- ⏱ temporary workers (Haroon 11 Dec): daily wage, paid the hours worked, no payslip / Salary Statement ---- */
 function nIsTemp(){ const x = document.querySelector('input[name=nType]:checked'); return !!x && x.value === 'T'; }
@@ -3220,7 +3261,7 @@ function tog(i){
   if (!r.active) { ask({ title: 'Restore worker', en: 'Restore ' + r.name + '?' + (r.temp ? '\nTemporary worker: a new temp period starts today (same wage).' : r.tabOk ? '' : '\nHis payslip was deleted – use "Create payslip" after restoring.') }, () => call('setActive', [PIN, r.name, true], drawStaff)); return; }
   ask({ title: 'Remove worker', warn: true, names: [r.name], yes: 'Remove',
         en: 'Remove ' + r.name + ' from the staff list?\nHis payslip is saved to Google Drive (Excel), then removed from the sheet and from the Salary Statement.\nHis attendance stays in the Daily Log.' },
-    () => call('setActive', [PIN, r.name, false, true], drawStaff));
+    () => call('setActive', [PIN, r.name, false, true], x => { drawStaff(x); if (window._hs && window._hs.name === r.name) hrClose(); }));
 }
 function chShift(i, sel){
   const r = window._staff[i], to = sel.value;

@@ -91,6 +91,7 @@
   #sigM #sigPad{flex:1 1 auto;min-height:150px;height:40vh} #sigTurn{display:none;text-align:center;color:#B26A00;font-weight:600;margin:2px 0 4px}
   @media (orientation:portrait){ #sigTurn{display:block} }
   @media (orientation:landscape) and (max-height:560px){ #sigM h3{font-size:15px;margin:0 0 2px} #sigM #sigTxt{font-size:12px;margin-bottom:2px} #sigM .hint{margin:1px 0} #sigM .btns{margin-top:4px} #sigM #sigPad{height:auto} #sigM .btns button{padding:6px 10px} }
+  .hpop{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:48;padding:16px} .hpop .box{background:#fff;border-radius:12px;max-width:520px;width:100%;max-height:90vh;overflow:auto;padding:16px} body.nav .hpop{bottom:calc(60px + env(safe-area-inset-bottom))} body.nav .hpop .box{max-height:100%} .hpop label{font-size:13px;color:var(--muted)}
   #wlM{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:56;padding:16px}
   #wlM .box{background:#fff;border-radius:12px;max-width:620px;width:100%;max-height:90vh;overflow:auto;padding:22px;color:#111;font-size:14px;line-height:1.5}
   #wlM .lt{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin:6px 0 12px} #wlM .sub{font-weight:700;text-decoration:underline;margin:10px 0}
@@ -219,48 +220,9 @@ button.wait{opacity:.5;filter:grayscale(1);cursor:progress;pointer-events:none}
     </div>
     <div class="card" data-pg="hr">
       <div class="row"><b style="flex:1" id="hrT">Payroll</b><button class="grey sm" onclick="hrUpd()">⟳ Update</button></div>
-      <div class="row" style="margin:8px 0;gap:8px"><button class="pri" style="flex:1" onclick="stOpen()">📊 Statements</button><button class="pri" style="flex:1" onclick="payOpen()">✍ Salary slips</button></div>
-      <button class="grey" style="width:100%;margin-bottom:8px" onclick="grOpen()">🧾 Gratuity (end of service)</button>
-      <button class="grey" id="hcB" style="width:100%;margin-bottom:8px;display:none" onclick="hcOpen()">🩺 Health check</button>
-      <div class="hint">Tap a worker to open everything about him: profile, documents, shift, payslip and earlier slips.</div>
+      <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><button class="pri sm" onclick="hpOpen('hrAddM')">➕ Add worker</button><button class="grey sm" id="hrSoonB" onclick="hpOpen('hrSoonM')">⚠ Expiring docs <span id="hrSoonN"></span></button><button class="pri sm" onclick="stOpen()">📊 Statements</button><button class="pri sm" onclick="payOpen()">✍ Salary slips</button><button class="grey sm" onclick="grOpen()">🧾 Gratuity</button><button class="grey sm" id="hcB" style="display:none" onclick="hcOpen()">🩺 Health check</button></div>
+      <div class="hint" style="margin-top:8px">Tap a worker to open everything about him: profile, documents, shift, payslip and earlier slips.</div>
       <div id="hrL" style="margin-top:8px"></div>
-    </div>
-    <div class="card" data-pg="hr">
-      <div class="row"><b style="flex:1">⚠ Documents expiring (30 days)</b><button class="grey sm" onclick="prLoad()">⟳</button></div>
-      <div id="prSoon" style="margin-top:6px">Loading…</div>
-    </div>
-    <div class="card" data-pg="hr">
-      <b>➕ Add worker <span class="hint" style="font-weight:normal">monthly salary or temporary</span></b>
-      <div class="row" style="margin-top:6px;gap:14px"><label><input type="radio" name="nType" value="M" checked onchange="nType()"> Monthly salary</label><label><input type="radio" name="nType" value="T" onchange="nType()"> ⏱ Temporary (daily wage)</label></div>
-      <div class="row" style="margin-top:8px">
-        <input id="nName" placeholder="Full name (as on payslip)" style="flex:2;min-width:140px">
-        <input id="nTab" class="nPerm" placeholder="Short name in app (optional)" style="flex:2;min-width:140px">
-        <select id="nShift"><option>DAY</option><option>NIGHT</option></select>
-      </div>
-      <div id="nTmp" class="hidden">
-        <div class="row" style="margin-top:6px">
-          <label style="flex:1;min-width:100px">Daily wage (AED)<input id="tWage" type="number" inputmode="decimal" oninput="tRate()" style="width:100%"></label>
-          <label style="flex:1;min-width:100px">Shift hours (with lunch)<input id="tHrs" type="number" inputmode="decimal" value="10" oninput="tRate()" style="width:100%"></label>
-          <label style="flex:1;min-width:100px">Lunch (hours)<input id="tLun" type="number" inputmode="decimal" value="1" oninput="tRate()" style="width:100%"></label>
-        </div>
-        <div class="row" style="margin-top:6px">
-          <label style="flex:1;min-width:100px">First day<input id="tStart" type="date" style="width:100%"></label>
-          <label style="flex:1;min-width:100px">First day check-in<input id="tIn" type="time" style="width:100%"></label>
-          <label style="flex:1;min-width:100px">Check-out<input id="tOut" type="time" style="width:100%"></label>
-        </div>
-        <div class="hint" style="margin-top:4px">Times only for a first day that already started (e.g. yesterday) – saved as an admin entry under your name. After that the supervisor checks him in and out.</div>
-        <div class="hint" id="tHint" style="margin-top:4px"></div>
-      </div>
-      <div class="row nPerm" style="margin-top:6px">
-        <input id="nId" placeholder="EID or Passport No." style="flex:1;min-width:140px">
-        <input id="nDesig" placeholder="Designation (e.g. LABOUR)" style="flex:1;min-width:140px">
-      </div>
-      <div class="row nPerm" style="margin-top:6px">
-        <input id="nBasic" type="number" inputmode="decimal" placeholder="Basic salary (AED)" style="flex:1;min-width:110px">
-        <input id="nFood" type="number" inputmode="decimal" placeholder="Food allowance" style="flex:1;min-width:110px">
-        <input id="nOther" type="number" inputmode="decimal" placeholder="Other allowance" style="flex:1;min-width:110px">
-      </div>
-      <button class="pri" id="nGo" style="width:100%;margin-top:8px" onclick="addW()">Add worker + create payslip</button>
     </div>
     <div class="card" data-pg="dash"><div id="dsB">Loading…</div></div>
     <div class="card" data-pg="dash" id="dsTc"><div id="dsT"></div></div>
@@ -494,6 +456,41 @@ button.wait{opacity:.5;filter:grayscale(1);cursor:progress;pointer-events:none}
   <div id="evT" style="color:#fff;font-size:22px;font-weight:700;margin:10px">● 0 / 30 s</div>
   <div class="btns"><button class="grey" onclick="evRecEnd(false)">Cancel</button><button class="out" onclick="evRecEnd(true)">⏹ Stop and use</button></div>
 </div>
+<div id="hrSoonM" class="hpop" onclick="if(event.target===this)hpClose(this.id)"><div class="box"><div class="row" style="margin-bottom:6px"><b style="flex:1">⚠ Documents expiring (30 days)</b><button class="grey sm" onclick="prLoad()">⟳</button><button class="grey sm" onclick="hpClose('hrSoonM')">✕</button></div>
+      <div id="prSoon" style="margin-top:6px">Loading…</div>
+</div></div>
+<div id="hrAddM" class="hpop" onclick="if(event.target===this)hpClose(this.id)"><div class="box"><div class="row" style="margin-bottom:4px"><b style="flex:1">➕ Add worker</b><button class="grey sm" onclick="hpClose('hrAddM')">✕</button></div>
+      <div class="row" style="margin-top:6px;gap:14px"><label><input type="radio" name="nType" value="M" checked onchange="nType()"> Monthly salary</label><label><input type="radio" name="nType" value="T" onchange="nType()"> ⏱ Temporary (daily wage)</label></div>
+      <div class="row" style="margin-top:8px">
+        <input id="nName" placeholder="Full name (as on payslip)" style="flex:2;min-width:140px">
+        <input id="nTab" class="nPerm" placeholder="Short name in app (optional)" style="flex:2;min-width:140px">
+        <select id="nShift"><option>DAY</option><option>NIGHT</option></select>
+      </div>
+      <div id="nTmp" class="hidden">
+        <div class="row" style="margin-top:6px">
+          <label style="flex:1;min-width:100px">Daily wage (AED)<input id="tWage" type="number" inputmode="decimal" oninput="tRate()" style="width:100%"></label>
+          <label style="flex:1;min-width:100px">Shift hours (with lunch)<input id="tHrs" type="number" inputmode="decimal" value="10" oninput="tRate()" style="width:100%"></label>
+          <label style="flex:1;min-width:100px">Lunch (hours)<input id="tLun" type="number" inputmode="decimal" value="1" oninput="tRate()" style="width:100%"></label>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <label style="flex:1;min-width:100px">First day<input id="tStart" type="date" style="width:100%"></label>
+          <label style="flex:1;min-width:100px">First day check-in<input id="tIn" type="time" style="width:100%"></label>
+          <label style="flex:1;min-width:100px">Check-out<input id="tOut" type="time" style="width:100%"></label>
+        </div>
+        <div class="hint" style="margin-top:4px">Times only for a first day that already started (e.g. yesterday) – saved as an admin entry under your name. After that the supervisor checks him in and out.</div>
+        <div class="hint" id="tHint" style="margin-top:4px"></div>
+      </div>
+      <div class="row nPerm" style="margin-top:6px">
+        <input id="nId" placeholder="EID or Passport No." style="flex:1;min-width:140px">
+        <input id="nDesig" placeholder="Designation (e.g. LABOUR)" style="flex:1;min-width:140px">
+      </div>
+      <div class="row nPerm" style="margin-top:6px">
+        <input id="nBasic" type="number" inputmode="decimal" placeholder="Basic salary (AED)" style="flex:1;min-width:110px">
+        <input id="nFood" type="number" inputmode="decimal" placeholder="Food allowance" style="flex:1;min-width:110px">
+        <input id="nOther" type="number" inputmode="decimal" placeholder="Other allowance" style="flex:1;min-width:110px">
+      </div>
+      <button class="pri" id="nGo" style="width:100%;margin-top:8px" onclick="addW()">Add worker + create payslip</button>
+</div></div>
 <div id="hrM" style="display:none;position:fixed;inset:0;background:var(--bg);z-index:45;overflow:auto;padding:12px 12px 40px"><div style="max-width:720px;margin:0 auto" id="hrB"></div></div>
 <div id="sigM"><div class="box">
   <h3 id="sigH">Leave salary – signature</h3>
@@ -1863,7 +1860,7 @@ const GUIDE = [
 ['Salary', 'Old payslips (previous months)', 'previous old past slips history archive',
  ['HR → worker → 📜 Previous salary slips.', 'Every closed month is also kept as "Payslips – <month>" in Drive / WORKMEC Attendance / Payslips.']],
 ['Salary', 'Gratuity (end of service)', 'gratuity end of service eos final settlement',
- ['HR → 🧾 Gratuity (end of service). Admins only – never shown to workers.', 'Set the joining date if missing (Save date).']],
+ ['HR → 🧾 Gratuity (top of the page). Admins only – never shown to workers.', 'Set the joining date if missing (Save date).']],
 ['Salary', 'Health check', 'health check problems errors weekly',
  ['HR → 🩺 Health check → ↻ Run again. It also comes every Monday.', 'Green = fine; anything orange needs a look.']],
 // ---- Money
@@ -2188,6 +2185,7 @@ async function phFill(){
 }
 function prDraw(){
   const r = window._prof; if (!r) return;
+  if ($('hrSoonN')) { const n = r.soon.length, bad = r.soon.some(x => x.days <= 15); $('hrSoonN').textContent = n ? '(' + n + ')' : '– none'; $('hrSoonB').style.color = n ? (bad ? '#C62828' : '#B26A00') : ''; $('hrSoonB').style.fontWeight = n ? 'bold' : ''; }
   const tag = x => x.days < 0 ? '<b class="due">EXPIRED ' + (-x.days) + ' d ago</b>' : x.days <= 15 ? '<b class="due">' + x.days + ' days left</b>' : '<b style="color:#B26A00">' + x.days + ' days left</b>';
   $('prSoon').innerHTML = !r.soon.length ? '<div class="hint">No document expires in the next 30 days 👍</div>' :
     r.soon.map(x => '<div style="padding:4px 0;border-bottom:1px solid var(--line)">⚠ <b>' + av(x.name) + esc(x.name) + '</b> – ' + esc(x.doc) + (x.no ? ' <span class="hint">' + esc(x.no) + '</span>' : '') + ' · ' + esc(niceDY(x.exp)) + ' · ' + tag(x) + '</div>').join('');
@@ -3195,6 +3193,9 @@ function payOk(f){
   if (!(Number(f.basic) > 0)) { toast('Enter the basic salary', false); return false; }
   return true;
 }
+/* small pop-ups on the HR page (Haroon 11 Dec): ➕ Add worker and ⚠ Expiring docs */
+function hpOpen(id){ $(id).style.display = 'flex'; if (id === 'hrAddM' && nIsTemp()) nType(); }
+function hpClose(id){ $(id).style.display = 'none'; }
 function addW(){
   if (nIsTemp()) return addTemp();
   const f = payOf('n'), name = $('nName').value.trim();
@@ -3203,7 +3204,7 @@ function addW(){
   ask({ title: 'Add worker', names: [name], yes: 'Add',
         en: $('nShift').value + ' shift · ' + f.desig + ' · ' + f.id + '\nBasic ' + aed(f.basic) + ' · Food ' + aed(f.food) + ' · Other ' + aed(f.other) + '\nHis payslip tab will be created.' },
     () => call('addStaff', [PIN, name, $('nTab').value, $('nShift').value, f], r => {
-      ['nName', 'nTab', 'nId', 'nDesig', 'nBasic', 'nFood', 'nOther'].forEach(k => $(k).value = ''); drawStaff(r); hrLoad(); toast(name + ' added – payslip created', true); }));
+      ['nName', 'nTab', 'nId', 'nDesig', 'nBasic', 'nFood', 'nOther'].forEach(k => $(k).value = ''); drawStaff(r); hrLoad(); hpClose('hrAddM'); toast(name + ' added – payslip created', true); }));
 }
 /* ---- ⏱ temporary workers (Haroon 11 Dec): daily wage, paid the hours worked, no payslip / Salary Statement ---- */
 function nIsTemp(){ const x = document.querySelector('input[name=nType]:checked'); return !!x && x.value === 'T'; }
@@ -3228,7 +3229,7 @@ function addTemp(){
   ask({ title: '⏱ Add temporary worker', names: [name], yes: 'Add',
         en: sh + ' shift · AED ' + w + ' a day for ' + h + ' h with ' + l + ' h lunch = AED ' + rate + ' per hour worked\nFirst day ' + niceD(st) + (ti ? ' · in ' + ti + (to ? ', out ' + to : '') + ' (saved under your name)' : '') + '\nNo payslip and not in the Salary Statement. His slip runs until you press "End temp work".' },
     () => call('tempAdd', [PIN, name, sh, w, h, l, st], r => {
-      drawStaff(r);
+      drawStaff(r); hpClose('hrAddM');
       const done = m => { ['nName', 'tWage', 'tIn', 'tOut'].forEach(k => $(k).value = ''); $('tStart').value = today; tRate(); toast(m || name + ' added as a temporary worker', true); };
       if (!ti) return done();
       call('adminSet', [PIN, name, st, ti, to, 'First day – temp worker started ' + st + ' (entered when he was added)', '', '', 'Y'], m => done(name + ' added · ' + m),

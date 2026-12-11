@@ -241,21 +241,36 @@ button.wait{opacity:.5;filter:grayscale(1);cursor:progress;pointer-events:none}
     <div class="card" data-pg="task"><div class="row"><b style="flex:1">Timeline</b><button class="grey sm" onclick="tkLoad()">Refresh</button></div><div id="tkA"></div></div>
     <div class="card" data-pg="staff">
       <b>Add worker</b>
+      <div class="row" style="margin-top:6px;gap:14px"><label><input type="radio" name="nType" value="M" checked onchange="nType()"> Monthly salary</label><label><input type="radio" name="nType" value="T" onchange="nType()"> ⏱ Temporary (daily wage)</label></div>
       <div class="row" style="margin-top:8px">
         <input id="nName" placeholder="Full name (as on payslip)" style="flex:2;min-width:140px">
-        <input id="nTab" placeholder="Short name in app (optional)" style="flex:2;min-width:140px">
+        <input id="nTab" class="nPerm" placeholder="Short name in app (optional)" style="flex:2;min-width:140px">
         <select id="nShift"><option>DAY</option><option>NIGHT</option></select>
       </div>
-      <div class="row" style="margin-top:6px">
+      <div id="nTmp" class="hidden">
+        <div class="row" style="margin-top:6px">
+          <label style="flex:1;min-width:100px">Daily wage (AED)<input id="tWage" type="number" inputmode="decimal" oninput="tRate()" style="width:100%"></label>
+          <label style="flex:1;min-width:100px">Shift hours (with lunch)<input id="tHrs" type="number" inputmode="decimal" value="10" oninput="tRate()" style="width:100%"></label>
+          <label style="flex:1;min-width:100px">Lunch (hours)<input id="tLun" type="number" inputmode="decimal" value="1" oninput="tRate()" style="width:100%"></label>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <label style="flex:1;min-width:100px">First day<input id="tStart" type="date" style="width:100%"></label>
+          <label style="flex:1;min-width:100px">First day check-in<input id="tIn" type="time" style="width:100%"></label>
+          <label style="flex:1;min-width:100px">Check-out<input id="tOut" type="time" style="width:100%"></label>
+        </div>
+        <div class="hint" style="margin-top:4px">Times only for a first day that already started (e.g. yesterday) – saved as an admin entry under your name. After that the supervisor checks him in and out.</div>
+        <div class="hint" id="tHint" style="margin-top:4px"></div>
+      </div>
+      <div class="row nPerm" style="margin-top:6px">
         <input id="nId" placeholder="EID or Passport No." style="flex:1;min-width:140px">
         <input id="nDesig" placeholder="Designation (e.g. LABOUR)" style="flex:1;min-width:140px">
       </div>
-      <div class="row" style="margin-top:6px">
+      <div class="row nPerm" style="margin-top:6px">
         <input id="nBasic" type="number" inputmode="decimal" placeholder="Basic salary (AED)" style="flex:1;min-width:110px">
         <input id="nFood" type="number" inputmode="decimal" placeholder="Food allowance" style="flex:1;min-width:110px">
         <input id="nOther" type="number" inputmode="decimal" placeholder="Other allowance" style="flex:1;min-width:110px">
       </div>
-      <button class="pri" style="width:100%;margin-top:8px" onclick="addW()">Add worker + create payslip</button>
+      <button class="pri" id="nGo" style="width:100%;margin-top:8px" onclick="addW()">Add worker + create payslip</button>
     </div>
     <div class="card" data-pg="att"><div class="row" style="flex-wrap:wrap;gap:6px">
       <button id="swOne" class="grey" style="flex:1" onclick="attMode('one')">▸ One worker</button>
@@ -515,7 +530,7 @@ function tick(){
 }
 setInterval(tick, 1000); tick();
 const RO_FN = /^(serverNow|penHistory|login|getRoster|list|get|notifications|notifOld|photoMap|pushKey|myDocs|myDocGet|profList|profGet|profDocGet|coList|coFileGet|proList|proFeeFile|vacList|dashData|hrMonth|hrSlip|hrMgSlip|adminLive|adminGet|leaveStats|staffInfo|workerView|docReqList|docReqFile|checkOutPreview|tgCheck)/;
-const SLOW_FN = /^(healthNow|payList|payTest|payStart|paySup|paySignAdmin|payReopen|payPrint|payPdf|paySignAgain|myPayView|myPaySign|myPayDispute|myPayDownload|checkIn|checkOut|checkInMany|checkOutMany|checkOutPreview|warnEvidence|mySubmit|mySubmitAll|mySave|profDoc|profPhoto|coFile|proFee|addLeaveDoc|updateSlipsNow|closeMonthNow|preCloseNow|hrMonth|dashData|createSlip|signLsReceipt|addWarning|signWarning|signReq|lsToSup|penSigAdd|penDelDays|setLeaveSalary|addPenalty|addPenaltyDays|hr\w+)$/;
+const SLOW_FN = /^(tempAdd|tempSlip|tempEnd|healthNow|payList|payTest|payStart|paySup|paySignAdmin|payReopen|payPrint|payPdf|paySignAgain|myPayView|myPaySign|myPayDispute|myPayDownload|checkIn|checkOut|checkInMany|checkOutMany|checkOutPreview|warnEvidence|mySubmit|mySubmitAll|mySave|profDoc|profPhoto|coFile|proFee|addLeaveDoc|updateSlipsNow|closeMonthNow|preCloseNow|hrMonth|dashData|createSlip|signLsReceipt|addWarning|signWarning|signReq|lsToSup|penSigAdd|penDelDays|setLeaveSalary|addPenalty|addPenaltyDays|hr\w+)$/;
 let INFLIGHT = 0; const WAITQ = [];
 call('serverNow', [], t => { OFFSET = t - Date.now(); tick(); });
 
@@ -619,7 +634,7 @@ function secInit(){ ['secAtt', 'secLv', 'secWn', 'secPn', 'secTk'].forEach(id =>
 secInit();
 function secDraw(d){
   window._d = d;
-  const L = d.list, inN = L.filter(w => w.inT && !w.outT).length, outN = L.filter(w => w.outT).length;
+  const L = d.list.filter(w => !w.ended), inN = L.filter(w => w.inT && !w.outT).length, outN = L.filter(w => w.outT).length;
   const lvW = L.filter(w => (w.leave && !w.inT) || (w.status && w.status !== 'P') || w.planned);
   $('sAtt').textContent = L.length + ' workers · ' + inN + ' in · ' + outN + ' out';
   const pn = (d.pending || []).length;
@@ -704,7 +719,7 @@ function payDraw(r){
       return '<div class="card"><div class="row"><b style="flex:1;font-size:16px">' + esc(M.label) + (M.rows.some(x => x.test) ? ' <span style="color:#C62828">TEST</span>' : '') + '</b><b style="color:' + (signed === all ? '#2E7D32' : '#B26A00') + '">' + signed + ' / ' + all + ' signed</b></div>' +
         '<div style="height:6px;background:var(--line);border-radius:3px;margin:6px 0"><div style="height:6px;width:' + pc + '%;background:#2E7D32;border-radius:3px"></div></div>' +
         (ready ? '<div class="hint" style="margin:6px 0 4px"><b>Send the slips to sign.</b> How was this month paid?</div><div class="row" style="gap:8px"><button class="in" style="flex:1" onclick="payStartGo(' + mi + ', \'Cash\')">💵 Cash</button><button class="in" style="flex:1" onclick="payStartGo(' + mi + ', \'Bank\')">🏦 Bank (WPS)</button></div>' : '') +
-        '<div class="row" style="margin:8px 0;gap:6px;flex-wrap:wrap"><button class="grey sm" onclick="payPrintM(' + mi + ', false)">🖨 Print all</button>' + (signed ? '<button class="grey sm" onclick="payPrintM(' + mi + ', true)">🖨 Print signed (' + signed + ')</button>' : '') + (M.rows.some(x => x.test) ? '' : '<button class="grey sm" onclick="ppOpen(' + mi + ')">💵 Part payment</button>') + '</div>' +
+        '<div class="row" style="margin:8px 0;gap:6px;flex-wrap:wrap"><button class="grey sm" onclick="payPrintM(' + mi + ', false)">🖨 Print all</button>' + (signed ? '<button class="grey sm" onclick="payPrintM(' + mi + ', true)">🖨 Print signed (' + signed + ')</button>' : '') + (M.temp || M.rows.some(x => x.test) ? '' : '<button class="grey sm" onclick="ppOpen(' + mi + ')">💵 Part payment</button>') + '</div>' +
         '<table style="width:100%">' + mains.map(x => '<tr><td style="padding:6px 0;border-top:1px solid var(--line)">' + av(x.name) + '<b>' + esc(x.name) + '</b><div>' + st(x) + ' <span class="hint" style="white-space:nowrap">· ' + aed(x.amt) + '</span>' + (x.paid ? ' <span class="hint" style="white-space:nowrap">· part paid ' + aed(x.paid) + ' · <b>balance ' + aed(Math.round((x.amt - x.paid) * 100) / 100) + '</b></span>' : '') +
           (x.status === 'Signed' ? ' <span class="hint">' + esc(x.at) + '</span>' : '') + (x.status === 'Disputed' ? '<div class="hint">' + esc(x.note) + '</div>' : '') + '</div></td>' +
           '<td style="text-align:right;white-space:nowrap;border-top:1px solid var(--line)"><button class="grey xs" title="View" onclick="payView(\'' + x.id + '\')">👁</button> <button class="grey xs" title="Print" onclick="payPrintGo([\'' + x.id + '\'])">🖨</button>' +
@@ -1134,6 +1149,8 @@ function render(d){
   else pe.classList.add('hidden');
   secDraw(d);
   $('list').innerHTML = d.list.map((w, i) => {
+    if (w.ended) return '<div class="card"><div class="row"><div class="name">' + av(w.name, 1) + esc(w.name) + ' <span class="badge b-abs">⏱ Temp work ended</span></div></div>' +
+      '<div class="row" style="margin-top:6px">' + (w.sreq || []).map((x, k) => '<button class="out" onclick="srSign(' + i + ',' + k + ')">✍ Sign temp slip – ' + esc(x.text.slice(0, 40)) + '</button>').join('') + '</div></div>';
     let badge = '<span class="badge">Not marked</span>';
     if (w.status && w.status !== 'P') badge = '<span class="badge b-abs">' + esc(LEAVE[w.status] || w.status) + '</span>';
     else if (w.outT) badge = '<span class="badge b-done">Checked out</span>';
@@ -1156,7 +1173,7 @@ function render(d){
     const isVac = locked && lv && lv.code === 'AV';
     return '<div class="card' + (locked ? ' onleave' : '') + (isVac ? ' onvac' : '') + '"><div class="row">' +
       '<input type="checkbox" class="chk" data-i="' + i + '" onchange="updBulk()"' + (locked ? ' disabled title="On leave – change to Present first"' : '') + '>' +
-      '<div class="name">' + av(w.name, 1) + esc(w.name) + ' ' + badge + '</div>' +
+      '<div class="name">' + av(w.name, 1) + esc(w.name) + (w.temp ? ' <span class="badge" style="background:#FFF3E0;color:#B26A00">⏱ TEMP</span>' : '') + ' ' + badge + '</div>' +
       (locked ? '' : '<button class="in" ' + (w.inT ? 'disabled' : '') + ' onclick="act(\'checkIn\',' + i + ')">Check In</button>') +
       (locked || w.inT ? '' : '<button class="sick" onclick="sickW(' + i + ')">🤒 Sick</button>') +
       '<button class="out" ' + (!w.inT || w.outT ? 'disabled' : '') + ' onclick="act(\'checkOut\',' + i + ')">Check Out</button>' +
@@ -1164,7 +1181,7 @@ function render(d){
         '<option value="">' + (w.outT ? 'Checked out' : w.inT ? 'Active' : absent ? esc(LEAVE[w.status] || w.status) : lv ? esc(LEAVE[lv.code] || lv.code) : 'Present') + '</option>' + (locked && !isVac ? '<option value="P">✓ Present – he came to work</option>' : '') + LEAVE_OPTS +
       '</select><button class="grey sm" onclick="adv(' + i + ')">+ Advance</button>' + (lv ? '' : '<button class="grey sm" id="lvb' + i + '" onclick="lvT(' + i + ')">▸ Leave</button>') + '<button class="grey sm" style="margin-left:auto" onclick="penW(' + i + ')">⏱ Penalty</button><button class="grey sm" onclick="noteW(' + i + ')">📝 Note</button><button class="warnb' + (w.warn >= 5 ? ' hot' : '') + '" style="margin-left:auto" title="Warnings this month – tap to give a warning" onclick="warnW(' + i + ')">⚠ ' + (w.warn || 0) + '</button></div>' +
       (w.wsign && w.wsign.length ? '<div class="row" style="margin-top:6px">' + w.wsign.map((x, k) => '<button class="out" onclick="wsSign(' + i + ',' + k + ')">✍ Sign warning – ' + esc(x.reason.slice(0, 30)) + '</button>').join('') + '</div>' : '') +
-      (w.sreq && w.sreq.length ? '<div class="row" style="margin-top:6px">' + w.sreq.map((x, k) => '<button class="out" onclick="srSign(' + i + ',' + k + ')">✍ Sign ' + (x.kind === 'ls' ? 'leave salary' : x.kind === 'pay' ? 'salary slip' : 'penalty') + ' – ' + esc(x.text.replace(/^⏱ /, '').slice(0, 30)) + '</button>').join('') + '</div>' : '') +
+      (w.sreq && w.sreq.length ? '<div class="row" style="margin-top:6px">' + w.sreq.map((x, k) => '<button class="out" onclick="srSign(' + i + ',' + k + ')">✍ Sign ' + (x.kind === 'ls' ? 'leave salary' : x.kind === 'pay' ? (/^Temp/.test(x.text) ? 'temp slip' : 'salary slip') : 'penalty') + ' – ' + esc(x.text.replace(/^⏱ /, '').slice(0, 30)) + '</button>').join('') + '</div>' : '') +
       (isVac ? '<div class="row" style="margin-top:6px"><button class="in" onclick="vacAllowW(' + i + ')">✅ Allow check-in</button><button class="grey" onclick="vacExtW(' + i + ')">➕ Extend vacation</button></div>' : '') +
       (window._pend || []).map((p, k) => p.name === w.name ? '<div class="certb">⏳ ' + esc(LEAVE[p.code]) + ' ' + niceD(p.from) + (p.days > 1 ? '–' + niceD(p.to) : '') + ' waiting for admin · <button class="grey sm" onclick="docAdd(window._pend[' + k + '])">📎 ' + (p.docs ? 'Add page (' + p.docs + ' saved)' : 'Upload supporting document') + '</button></div>' : '').join('') +
       (lv ? '' : '<div class="lvp" id="lvp' + i + '"><button class="grey" onclick="vac(' + i + ',\'AV\')">✈ Annual vacation</button><button class="grey" onclick="vac(' + i + ',\'EL\')">Emergency leave</button></div>') +
@@ -1379,8 +1396,8 @@ function penSig(name, txt, go){
 /* ---- ✍ supervisor takes a waiting signature (penalty / leave salary) that an admin sent him ---- */
 function srSign(i, k){
   const w = window._list[i], x = w.sreq[k], ls = x.kind === 'ls', py = x.kind === 'pay';
-  sign({ worker: w.name, noRcv: !ls, optional: !ls, skipText: 'Refused to sign', title: '✍ ' + (ls ? 'Leave salary' : py ? 'Salary slip' : 'Penalty') + ' – signature',
-         hint: ls ? 'The person who received the money signs below:' : py ? w.name + ' signs below to confirm his salary slip:' : w.name + ' signs below to acknowledge this penalty (given by ' + x.by + '):', text: x.text }, s => {
+  sign({ worker: w.name, noRcv: !ls, optional: !ls, skipText: 'Refused to sign', title: '✍ ' + (ls ? 'Leave salary' : py ? (/^Temp/.test(x.text) ? 'Temp work slip' : 'Salary slip') : 'Penalty') + ' – signature',
+         hint: ls ? 'The person who received the money signs below:' : py ? w.name + ' signs below to confirm his ' + (/^Temp/.test(x.text) ? 'temp work slip' : 'salary slip') + ':' : w.name + ' signs below to acknowledge this penalty (given by ' + x.by + '):', text: x.text }, s => {
     const go = sig => call('signReq', [PIN, x.id, sig, s.by || '', s.photo || ''], d => { render(d); toast(w.name + (sig ? ': signature saved' : ': refusal recorded'), true); });
     if (s.sig) { go(s.sig); return; }
     ask({ title: 'Refused to sign', names: [w.name], yes: 'Yes, he refused', warn: true, en: 'Record that ' + w.name + ' REFUSED to sign?\nYou are recorded as the witness.' }, () => go(''));
@@ -2133,11 +2150,18 @@ function prOpen(name){
   const st = (window._staff || []).find(r => r.name === name && r.tabOk);   // payslip details (old "Edit") are in the profile now
   call('profGet', [PIN, name], d => { if (!st) prShow(name, d, null); else call('staffInfo', [PIN, name], x => prShow(name, d, x)); });
 }
+function tmpPr(name){
+  const r = (window._staff || []).find(z => z.name === name), t = r && r.temp; if (!t) return '';
+  const q = esc(name).replace(/'/g, "\\'");
+  return '<div style="border-top:1px solid var(--line);margin-top:8px;padding-top:6px"><b>⏱ Temporary worker</b><div class="hint">AED ' + esc(t.wage) + ' a day · ' + esc(t.hours) + ' h with ' + esc(t.lunch) + ' h lunch · AED ' + esc(t.rate) + ' per hour · from ' + esc(niceD(t.start)) + (t.end ? ' to ' + esc(niceD(t.end)) : '') + '</div>' +
+    '<div class="row" style="margin-top:6px;gap:6px"><button class="grey sm" onclick="tmpView(\'' + q + '\')">🧾 His slip</button>' + (r.active ? '<button class="out sm" onclick="tmpEndGo(\'' + q + '\')">⛔ End temp work</button>' : '') + '</div></div>';
+}
 function prShow(name, d, x){
     window._pd = d;
     ask({ title: '👤 ' + name, names: [name], yes: 'Save', en: d.group + ' – documents with an expiry date: reminders 30 and 15 days before, then every day from 10 days before until the new date is saved.',
       html: '<div style="text-align:center;margin:6px 0"><span id="pfPh">' + (d.photoData ? '<img src="' + d.photoData + '" style="max-width:140px;max-height:160px;border-radius:8px">' : '<div class="hint">No photo</div>') + '</span>' +
           '<br><label class="grey" style="display:inline-block;margin-top:6px;padding:8px 12px;border-radius:8px;background:#6B7280;color:#fff;cursor:pointer">📷 ' + (d.photoData ? 'Change photo' : 'Add photo') + '<input type="file" accept="image/*" style="display:none" onchange="prPhoto(this)"></label></div>' +
+        (tmpPr(name)) +
         (x ? '<div style="border-top:1px solid var(--line);margin-top:8px;padding-top:4px"><b>Payslip details</b> <span class="hint">(payslip and Salary Statement)</span>' + prF('pfFull', 'Full name (as on payslip)', x.full) + prF('pfId', 'EID or passport No.', x.id) + prF('pfDesig', 'Designation', x.desig) + '</div>' : '') +
         prF('pfJoin', 'Joining date', d.join, 'date') + prF('pfEmail', 'Email', d.email, 'email') + prF('pfMob', 'Mobile (UAE)', d.mobile, 'tel') + prF('pfHome', 'Home country contact (name / phone)', d.home) +
         [['Passport', 'pfPpNo', 'pfPpExp', d.ppNo, d.ppExp], ['Emirates ID', 'pfEidNo', 'pfEidExp', d.eidNo, d.eidExp], ['Visa', 'pfVisaNo', 'pfVisaExp', d.visaNo, d.visaExp], ['Insurance', 'pfInsNo', 'pfInsExp', d.insNo, d.insExp]].map(x =>
@@ -3087,10 +3111,10 @@ function drawStaff(rows){
   rows = bySh(rows);
   $('staff').innerHTML = '<tr><th>Worker</th><th>Shift</th><th>Status</th><th></th></tr>' + rows.map((r, i) =>
     (i === 0 || rows[i - 1].shift !== r.shift ? '<tr><td colspan="4" style="padding:' + (i ? '18px' : '6px') + ' 4px 6px;font-weight:bold;color:var(--blue);border-bottom:2px solid var(--blue)">' + esc(r.shift) + ' SHIFT</td></tr>' : '') +
-    '<tr><td><a href="#" style="color:inherit;text-decoration:none" onclick="prOpen(\'' + esc(r.name).replace(/'/g, "\\'") + '\');return false">' + av(r.name) + '<b>' + esc(r.name) + '</b></a>' + prSub(r.name) + (r.tabOk ? '' : '<br><span class="flag">No payslip</span> <button class="grey sm" onclick="mkSlip(' + i + ')">Create payslip</button>') + '</td>' +
+    '<tr><td><a href="#" style="color:inherit;text-decoration:none" onclick="prOpen(\'' + esc(r.name).replace(/'/g, "\\'") + '\');return false">' + av(r.name) + '<b>' + esc(r.name) + '</b></a>' + prSub(r.name) + (r.temp ? '<div class="hint"><b style="color:#B26A00">⏱ TEMP</b> · AED ' + esc(r.temp.wage) + '/day (' + esc(r.temp.rate) + '/h) · from ' + esc(niceD(r.temp.start)) + (r.temp.end ? ' to ' + esc(niceD(r.temp.end)) : '') + '</div>' : r.tabOk ? '' : '<br><span class="flag">No payslip</span> <button class="grey sm" onclick="mkSlip(' + i + ')">Create payslip</button>') + '</td>' +
     '<td><select onchange="chShift(' + i + ',this)"><option' + (r.shift==='DAY'?' selected':'') + '>DAY</option><option' + (r.shift==='NIGHT'?' selected':'') + '>NIGHT</option></select></td>' +
-    '<td>' + (r.active ? 'Active' : '<span class="flag">Removed</span>') + '</td>' +
-    '<td style="white-space:nowrap"><button class="grey xs" onclick="wDocs(\'' + esc(r.name).replace(/'/g, "\\'") + '\')">📄 Docs</button> <button class="' + (r.active ? 'out' : 'in') + ' xs" onclick="tog(' + i + ')">' + (r.active ? 'Remove' : 'Restore') + '</button></td></tr>'
+    '<td>' + (r.active ? 'Active' : '<span class="flag">' + (r.temp ? 'Temp ended' : 'Removed') + '</span>') + '</td>' +
+    '<td style="white-space:nowrap"><button class="grey xs" onclick="wDocs(\'' + esc(r.name).replace(/'/g, "\\'") + '\')">📄 Docs</button> ' + (r.temp ? '<button class="grey xs" onclick="tmpView(window._staff[' + i + '].name)">🧾 Slip</button> ' : '') + (r.temp && r.active ? '<button class="out xs" onclick="tmpEndGo(window._staff[' + i + '].name)">End temp work</button>' : '<button class="' + (r.active ? 'out' : 'in') + ' xs" onclick="tog(' + i + ')">' + (r.active ? 'Remove' : 'Restore') + '</button>') + '</td></tr>'
   ).join('') + prMgmt();
   window._staff = rows;
   const keep = $('aWorker').value;
@@ -3122,6 +3146,7 @@ function payOk(f){
   return true;
 }
 function addW(){
+  if (nIsTemp()) return addTemp();
   const f = payOf('n'), name = $('nName').value.trim();
   if (!name) { toast('Enter the name', false); return; }
   if (!payOk(f)) return;
@@ -3129,6 +3154,56 @@ function addW(){
         en: $('nShift').value + ' shift · ' + f.desig + ' · ' + f.id + '\nBasic ' + aed(f.basic) + ' · Food ' + aed(f.food) + ' · Other ' + aed(f.other) + '\nHis payslip tab will be created.' },
     () => call('addStaff', [PIN, name, $('nTab').value, $('nShift').value, f], r => {
       ['nName', 'nTab', 'nId', 'nDesig', 'nBasic', 'nFood', 'nOther'].forEach(k => $(k).value = ''); drawStaff(r); toast(name + ' added – payslip created', true); }));
+}
+/* ---- ⏱ temporary workers (Haroon 11 Dec): daily wage, paid the hours worked, no payslip / Salary Statement ---- */
+function nIsTemp(){ const x = document.querySelector('input[name=nType]:checked'); return !!x && x.value === 'T'; }
+function nType(){
+  const t = nIsTemp(); document.querySelectorAll('.nPerm').forEach(e => e.classList.toggle('hidden', t)); $('nTmp').classList.toggle('hidden', !t);
+  $('nName').placeholder = t ? 'Full name' : 'Full name (as on payslip)'; $('nGo').textContent = t ? 'Add temporary worker' : 'Add worker + create payslip';
+  if (t && !$('tStart').value) $('tStart').value = dubaiNow().toISOString().slice(0, 10); tRate();
+}
+function tRate(){
+  const w = Number($('tWage').value), h = Number($('tHrs').value), l = Number($('tLun').value) || 0;
+  $('tHint').innerHTML = w > 0 && h > l ? 'Paid <b>AED ' + (w / (h - l)).toFixed(2) + ' per hour</b> for the hours he works (' + (h - l) + ' h = AED ' + w + '). More than 10 min late = 1 hour cut. No payslip, not in the Salary Statement.' : 'Enter the daily wage, shift hours and lunch.';
+}
+function addTemp(){
+  const name = $('nName').value.trim(), sh = $('nShift').value, w = Number($('tWage').value), h = Number($('tHrs').value), l = Number($('tLun').value) || 0;
+  const st = $('tStart').value, ti = $('tIn').value, to = $('tOut').value, today = dubaiNow().toISOString().slice(0, 10);
+  if (!name) { toast('Enter the name', false); return; }
+  if (!(w > 0)) { toast('Enter the daily wage', false); return; }
+  if (!(h > 0) || !(l >= 0) || l >= h) { toast('Check the shift hours and lunch', false); return; }
+  if (!st || st > today) { toast('Pick his first day (today or before)', false); return; }
+  if (to && !ti) { toast('Enter the check-in time too', false); return; }
+  const rate = (w / (h - l)).toFixed(2);
+  ask({ title: '⏱ Add temporary worker', names: [name], yes: 'Add',
+        en: sh + ' shift · AED ' + w + ' a day for ' + h + ' h with ' + l + ' h lunch = AED ' + rate + ' per hour worked\nFirst day ' + niceD(st) + (ti ? ' · in ' + ti + (to ? ', out ' + to : '') + ' (saved under your name)' : '') + '\nNo payslip and not in the Salary Statement. His slip runs until you press "End temp work".' },
+    () => call('tempAdd', [PIN, name, sh, w, h, l, st], r => {
+      drawStaff(r);
+      const done = m => { ['nName', 'tWage', 'tIn', 'tOut'].forEach(k => $(k).value = ''); $('tStart').value = today; tRate(); toast(m || name + ' added as a temporary worker', true); };
+      if (!ti) return done();
+      call('adminSet', [PIN, name, st, ti, to, 'First day – temp worker started ' + st + ' (entered when he was added)', '', '', 'Y'], m => done(name + ' added · ' + m),
+        e => toast(name + ' was added, but his first day was not saved: ' + e + ' – enter it in Attendance', false));
+    }));
+}
+/** His running slip (or the final one after the end). */
+function tmpView(name){
+  call('tempSlip', [PIN, name], html => {
+    const o = document.createElement('div');
+    o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;flex-direction:column;padding:10px;box-sizing:border-box';
+    o.innerHTML = '<div class="row" style="gap:8px;margin-bottom:8px"><button class="grey" style="flex:1">✕ Close</button><button class="pri" style="flex:1">🖨 Print</button></div>';
+    const f = document.createElement('iframe'); f.style.cssText = 'flex:1;width:100%;border:0;border-radius:8px;background:#fff'; f.srcdoc = html;
+    o.appendChild(f); document.body.appendChild(o);
+    const b = o.querySelectorAll('button'); b[0].onclick = () => o.remove(); b[1].onclick = () => printHtml(html);
+  });
+}
+/** ⛔ End temp work: his last day; the final slip goes to his supervisor for the signature. */
+function tmpEndGo(name){
+  const r = (window._staff || []).find(x => x.name === name), t = (r && r.temp) || {}, today = dubaiNow().toISOString().slice(0, 10);
+  ask({ title: '⛔ End temp work', warn: true, names: [name], yes: 'End temp work',
+        en: name + ' worked with us from ' + niceD(t.start || today) + '. Pick his last working day.\nHis slip is closed (hours × AED ' + (t.rate || '') + ' minus advances) and sent to his supervisor, who takes his signature on the phone.\nHe leaves the shift list. Permanent workers are not affected.',
+        html: '<label>Last working day<input type="date" id="teLast" value="' + today + '" max="' + today + '" style="width:100%"></label>' },
+    () => { const d = $('teLast').value; if (!d) { toast('Pick his last day', false); return; }
+      call('tempEnd', [PIN, name, d], x => { drawStaff(x); toast(name + ': temp work ended – slip sent to his supervisor', true); }); });
 }
 /** Payslip for a worker who has none yet. */
 function mkSlip(i){
@@ -3142,7 +3217,7 @@ function mkSlip(i){
 }
 function tog(i){
   const r = window._staff[i];
-  if (!r.active) { ask({ title: 'Restore worker', en: 'Restore ' + r.name + '?' + (r.tabOk ? '' : '\nHis payslip was deleted – use "Create payslip" after restoring.') }, () => call('setActive', [PIN, r.name, true], drawStaff)); return; }
+  if (!r.active) { ask({ title: 'Restore worker', en: 'Restore ' + r.name + '?' + (r.temp ? '\nTemporary worker: a new temp period starts today (same wage).' : r.tabOk ? '' : '\nHis payslip was deleted – use "Create payslip" after restoring.') }, () => call('setActive', [PIN, r.name, true], drawStaff)); return; }
   ask({ title: 'Remove worker', warn: true, names: [r.name], yes: 'Remove',
         en: 'Remove ' + r.name + ' from the staff list?\nHis payslip is saved to Google Drive (Excel), then removed from the sheet and from the Salary Statement.\nHis attendance stays in the Daily Log.' },
     () => call('setActive', [PIN, r.name, false, true], drawStaff));

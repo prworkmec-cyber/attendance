@@ -397,7 +397,12 @@ button.wait{opacity:.5;filter:grayscale(1);cursor:progress;pointer-events:none}
       <div class="hint">With his PIN a worker sees only his own month and can request leave.</div>
       <div id="wpL" style="margin-top:6px">Loading…</div>
     </div>
-    <div class="card" data-pg="set"><button class="pri" style="width:100%" onclick="setSiteHere()">📍 Set company location = my current position</button></div>
+    <div class="card" data-pg="set">
+      <b>📍 Work sites</b>
+      <div class="hint">Supervisors can check in and check out inside any site that is on. To add a site, stand inside it and tap Add.</div>
+      <div id="siteL" style="margin-top:6px">Loading…</div>
+      <div class="row" style="margin-top:8px"><input id="siteN" placeholder="New site name, e.g. Warehouse 2" maxlength="60" style="flex:1;min-width:150px"><label class="hint">Radius <input id="siteR" type="number" min="30" max="2000" value="150" style="width:70px"> m</label><button class="pri sm" onclick="siteAddHere()">📍 Add site at my position</button></div>
+    </div>
     <div class="card" data-pg="staff-old" style="display:none">
       <b>👤 Staff details</b>
       <div class="hint">Tap a name to open his profile: photo, joining date, contacts, payslip details (full name, EID, designation), passport, Emirates ID, insurance and document copies. Expiry dates are emailed to management 30 and 15 days before.</div>
@@ -1398,7 +1403,7 @@ function confDraw(c){
   b.innerHTML = '<b>Saved in the system</b><br>' + esc(t).replace(/\n/g, '<br>');
   b.classList.remove('hidden');
 }
-const outsideHint = e => /Outside WORKMEC/i.test(String(e)) ? '\n\nNothing was saved. The phone must be at the WORKMEC site to check in or out. Go back to the site and try again, or ask the admin to enter the time.' : '\n\nNothing was saved for this. Try again, or ask the admin.';
+const outsideHint = e => /Outside (WORKMEC|all work sites)/i.test(String(e)) ? '\n\nNothing was saved. The phone must be at a WORKMEC work site to check in or out. Go back to the site and try again, or ask the admin to enter the time.' : '\n\nNothing was saved for this. Try again, or ask the admin.';
 function confBox(ok, title, text){
   let m = $('confM'); if (m) m.remove();
   m = document.createElement('div'); m.id = 'confM'; m.style.cssText = 'position:fixed;inset:0;z-index:9600;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px';
@@ -1633,7 +1638,7 @@ function abs(i, sel){
     () => { sel.value = ''; });
 }
 
-/* ---- location (punch only inside WORKMEC FZE) ---- */
+/* ---- location (punch only inside a WORKMEC work site) ---- */
 let EXEC_URL = '';
 let LOCB = 0;   // waiting for GPS (keeps the pressed button grey)
 function getLoc(ok, silent){
@@ -1647,11 +1652,47 @@ function getLoc(ok, silent){
 }
 function locFail(e){
   ask({ title: '📍 Location required', warn: true,
-    en: 'Attendance can only be marked with location ON, inside WORKMEC FZE.\n1. Turn ON location (GPS) on the phone.\n2. Allow location for this app (browser settings › Site settings › Location).\n3. Try again.' +
+    en: 'Attendance can only be marked with location ON, inside a WORKMEC work site.\n1. Turn ON location (GPS) on the phone.\n2. Allow location for this app (browser settings › Site settings › Location).\n3. Try again.' +
         (e && e.code === 3 ? '\nGPS took too long – move near a window or outside and try again.' : ''),
     ur: 'حاضری صرف لوکیشن آن ہونے پر اور ورک میک کمپنی کے اندر لگے گی۔ فون کی لوکیشن (جی پی ایس) آن کریں، اس ایپ کو لوکیشن کی اجازت دیں اور دوبارہ کوشش کریں۔',
     yes: 'OK' },
     () => {});
+}
+/* ---- 📍 work sites (Haroon 11 Dec): check-in / out allowed at more than one place ---- */
+let SITES = [];
+function sitesLoad(){ const el = $('siteL'); if (!el) return; call('siteList', [PIN], d => { SITES = d || []; sitesDraw(); }, e => { el.textContent = 'Could not load the sites: ' + e; }); }
+function sitesDraw(){
+  $('siteL').innerHTML = SITES.map((x, i) => '<div class="row" style="padding:6px 0;border-bottom:1px solid #eee' + (x.active ? '' : ';opacity:.55') + '">' +
+    '<div style="flex:1;min-width:150px"><b>' + esc(x.name) + '</b>' + (x.main ? ' <span class="hint">(main)</span>' : '') + (x.active ? '' : ' <b style="color:#C62828">OFF</b>') +
+    '<div class="hint">' + (x.lat && x.lng ? 'Radius ' + x.radius + ' m · <a href="https://www.google.com/maps?q=' + Number(x.lat) + ',' + Number(x.lng) + '" target="_blank" rel="noopener">see on map</a>' : 'Position not set') + '</div></div>' +
+    '<button class="grey sm" onclick="siteEdit(' + i + ')">✏ Edit</button>' +
+    (x.main ? '' : '<button class="grey sm" onclick="siteOnOff(' + i + ')">' + (x.active ? 'Turn off' : 'Turn on') + '</button>') + '</div>').join('') || 'No sites';
+}
+function siteSaveCall(o, done){ call('siteSave', [PIN, o], m => { toast(m, true); if (done) done(); sitesLoad(); }, e => toast(e, false)); }
+function siteAddHere(){
+  const name = $('siteN').value.trim(), rad = Number($('siteR').value) || 150;
+  if (!name) { toast('Write the site name first', false); return; }
+  if (SITES.some(x => x.name.toLowerCase() === name.toLowerCase())) { toast('A site called ' + name + ' already exists', false); return; }
+  getLoc(loc => ask({ title: '📍 Add work site', en: 'Add "' + name + '" at your current position, radius ' + rad + ' m?\nGPS accuracy ±' + loc.acc + ' m.\nOnly do this while standing inside the site.\nSupervisors can then check in and out there.' },
+    () => siteSaveCall({ row: 0, name: name, lat: loc.lat, lng: loc.lng, radius: rad }, () => { $('siteN').value = ''; $('siteR').value = 150; })));
+}
+function siteEdit(i){
+  const x = SITES[i]; if (!x) return;
+  ask({ title: '✏ Edit ' + x.name, en: 'Change the name or radius. Tick the box to move the site to where you are standing now.', yes: 'Save',
+    html: '<div style="display:grid;gap:8px;margin-top:8px"><input id="siteEN" maxlength="60" value="' + esc(x.name) + '"><label>Radius <input id="siteER" type="number" min="30" max="2000" value="' + Number(x.radius) + '" style="width:80px"> m</label>' +
+      '<label><input type="checkbox" id="siteEM"> Move this site to my current position</label></div>' },
+    () => {
+      const o = { row: x.row, main: x.main, name: $('siteEN').value.trim(), lat: x.lat, lng: x.lng, radius: Number($('siteER').value) };
+      if (!$('siteEM').checked) { siteSaveCall(o); return; }
+      getLoc(loc => ask({ title: '📍 Move ' + o.name, en: 'Move "' + o.name + '" to your current position? GPS accuracy ±' + loc.acc + ' m.\nOnly do this while standing inside the site.' },
+        () => siteSaveCall(Object.assign(o, { lat: loc.lat, lng: loc.lng }))));
+    });
+}
+function siteOnOff(i){
+  const x = SITES[i]; if (!x) return;
+  ask({ title: x.active ? 'Turn off ' + x.name + '?' : 'Turn on ' + x.name + '?', warn: x.active,
+    en: x.active ? 'Supervisors will no longer be able to check in or out at ' + x.name + '.' : 'Supervisors will be able to check in and out at ' + x.name + ' again.', yes: x.active ? 'Turn off' : 'Turn on' },
+    () => call('siteActive', [PIN, x.row, !x.active], m => { toast(m, true); sitesLoad(); }, e => toast(e, false)));
 }
 function setSiteHere(){
   getLoc(loc => ask({ title: 'Set company location', en: 'Save your current position as the WORKMEC FZE location? GPS accuracy ±' + loc.acc + ' m.\nOnly do this while standing inside the factory.' },
@@ -1978,7 +2019,7 @@ function pg(p){
   const tb = document.querySelector('#tabs button[data-p="' + p + '"]'); if ($('pgT') && tb) $('pgT').textContent = tb.textContent.replace(/\d+$/, '').trim();
   try { localStorage.setItem('admPg', p); } catch (e) {}
   if (p === 'ls') { lsrLoad(); vacLoad(); }
-  if (p === 'set') { lgLoad(); wpDraw(); }
+  if (p === 'set') { lgLoad(); wpDraw(); sitesLoad(); }
   if (p === 'staff') prLoad();
   if (p === 'co') coLoad();
   if (p === 'pro') proLoad();

@@ -189,6 +189,7 @@ button.wait{opacity:.5;filter:grayscale(1);cursor:progress;pointer-events:none}
     <div id="srq" class="card hidden"></div>
     <details class="sec" id="secAtt" open ontoggle="window.secSave&&secSave(this)"><summary>👷 Attendance <span class="sct" id="sAtt"></span></summary><div class="in2">
     <div id="open" class="card warn hidden"></div>
+    <div id="sConf" class="card hidden"></div>
     <div id="list"></div>
     <button class="pri" style="width:100%" onclick="refresh()">Refresh</button>
     <div class="bulkbar">
@@ -527,7 +528,7 @@ function tick(){
 }
 setInterval(tick, 1000); tick();
 const RO_FN = /^(serverNow|penHistory|login|getRoster|list|get|notifications|notifOld|photoMap|pushKey|myDocs|myDocGet|profList|profGet|profDocGet|coList|coFileGet|proList|proFeeFile|vacList|dashData|hrMonth|hrSlip|hrMgSlip|adminLive|adminGet|leaveStats|staffInfo|workerView|docReqList|docReqFile|checkOutPreview|tgCheck)/;
-const SLOW_FN = /^(tempAdd|tempSlip|tempEnd|healthNow|payList|payTest|payStart|paySup|paySignAdmin|payReopen|payPrint|payPdf|paySignAgain|myPayView|myPaySign|myPayDispute|myPayDownload|checkIn|checkOut|checkInMany|checkOutMany|checkOutPreview|warnEvidence|mySubmit|mySubmitAll|mySave|profDoc|profPhoto|coFile|proFee|addLeaveDoc|updateSlipsNow|closeMonthNow|preCloseNow|hrMonth|dashData|createSlip|signLsReceipt|addWarning|signWarning|signReq|lsToSup|penSigAdd|penDelDays|setLeaveSalary|addPenalty|addPenaltyDays|hr\w+)$/;
+const SLOW_FN = /^(tempAdd|tempSlip|tempEnd|healthNow|payList|payTest|payStart|paySup|paySignAdmin|payReopen|payPrint|payPdf|paySignAgain|myPayView|myPaySign|myPayDispute|myPayDownload|checkIn|checkOut|checkInMany|checkOutMany|checkOutPreview|adminSet|adminSetMany|adminPunch|warnEvidence|mySubmit|mySubmitAll|mySave|profDoc|profPhoto|coFile|proFee|addLeaveDoc|updateSlipsNow|closeMonthNow|preCloseNow|hrMonth|dashData|createSlip|signLsReceipt|addWarning|signWarning|signReq|lsToSup|penSigAdd|penDelDays|setLeaveSalary|addPenalty|addPenaltyDays|hr\w+)$/;
 let INFLIGHT = 0; const WAITQ = [];
 call('serverNow', [], t => { OFFSET = t - Date.now(); tick(); });
 
@@ -1191,7 +1192,7 @@ function render(d){
       '<div class="row" style="margin-top:4px"><button class="grey sm" onclick="docAdd(window._pend[' + k + '])">📎 Upload document</button>' + (p.docs ? '<button class="grey sm" onclick="docView(window._pend[' + k + '],true)">View (' + p.docs + ')</button>' : '<span class="hint">no document yet</span>') + '</div></div>').join('') +
       '<div class="hint">Take a photo of the medical certificate / proof. Remind admin to approve.</div>'; pe.classList.remove('hidden'); }
   else pe.classList.add('hidden');
-  secDraw(d);
+  secDraw(d); confDraw(d.conf);
   $('list').innerHTML = d.list.map((w, i) => {
     if (w.ended) return '<div class="card"><div class="row"><div class="name">' + av(w.name, 1) + esc(w.name) + ' <span class="badge b-abs">⏱ Temp work ended</span></div></div>' +
       '<div class="row" style="margin-top:6px">' + (w.sreq || []).map((x, k) => '<button class="out" onclick="srSign(' + i + ',' + k + ')">✍ Sign temp slip – ' + esc(x.text.slice(0, 40)) + '</button>').join('') + '</div></div>';
@@ -1383,6 +1384,28 @@ function inMsg(names, lv){
     ur: 'کیا ابھی ' + whoUr + ' کا چیک اِن کرنا ہے؟' + (lv ? ' یہ ' + LEAVE_UR[lv] + ' پر درج ہے، چیک اِن کرنے سے حاضری لگ جائے گی۔' : '') };
 }
 
+/* ✅ Haroon 11 Dec: the supervisor (and admin) always sees whether a check-in / check-out was really saved. The box stays until OK. */
+function confTxt(c, fn){
+  if (!c) return '';
+  const lbl = c.shift + ' shift ' + niceD(c.ds);
+  if (/^checkOut|out$/.test(fn)) return lbl + ': ' + c.outN + ' of ' + c.inN + ' checked out' + (c.notOut.length ? '\nStill NOT checked out: ' + c.notOut.join(', ') : ' – everyone is checked out ✅');
+  return lbl + ': ' + c.inN + ' of ' + (c.total - c.marked) + ' checked in' + (c.notIn.length ? '\nNOT checked in yet: ' + c.notIn.join(', ') : ' – everyone is checked in ✅');
+}
+function confDraw(c){
+  const b = $('sConf'); if (!b) return;
+  if (!c || !c.total) { b.classList.add('hidden'); return; }
+  const t = c.inN && !c.notOut.length && c.outN ? confTxt(c, 'checkOut') : c.allIn ? confTxt(c, 'checkIn') + (c.outN ? '\n' + c.outN + ' checked out so far' : '') : confTxt(c, 'checkIn');
+  b.innerHTML = '<b>Saved in the system</b><br>' + esc(t).replace(/\n/g, '<br>');
+  b.classList.remove('hidden');
+}
+const outsideHint = e => /Outside WORKMEC/i.test(String(e)) ? '\n\nNothing was saved. The phone must be at the WORKMEC site to check in or out. Go back to the site and try again, or ask the admin to enter the time.' : '\n\nNothing was saved for this. Try again, or ask the admin.';
+function confBox(ok, title, text){
+  let m = $('confM'); if (m) m.remove();
+  m = document.createElement('div'); m.id = 'confM'; m.style.cssText = 'position:fixed;inset:0;z-index:9600;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px';
+  m.innerHTML = '<div class="card" style="max-width:420px;width:100%;background:#fff;border-top:6px solid ' + (ok ? '#2E7D32' : '#C62828') + '"><div style="font-size:20px;font-weight:bold;color:' + (ok ? '#2E7D32' : '#C62828') + '">' + esc(title) + '</div>' +
+    '<div style="margin:10px 0 14px;line-height:1.45">' + esc(text).replace(/\n/g, '<br>') + '</div><button class="pri" style="width:100%" onclick="$(\'confM\').remove()">OK</button></div>';
+  document.body.appendChild(m);
+}
 function selAll(cb){ document.querySelectorAll('#list .chk:not(:disabled)').forEach(c => c.checked = cb.checked); updBulk(); }
 /** Bottom buttons only work when the ticked workers can all do that action. */
 function updBulk(){
@@ -1399,9 +1422,10 @@ function bulk(fn){
   const ex = f => f ? [f.reason || '', f.note || '', f.brk || ''] : [];
   const go = (loc, f) => call(fn + 'Many', [PIN, names, loc].concat(ex(f)), r => {
     render(r.roster);
-    toast(r.ok + ' worker(s) ' + (fn === 'checkIn' ? 'checked in' : 'checked out') +
-      (r.errors.length ? ' · NOT done: ' + r.errors.join(' | ') : ''), !r.errors.length);
-  }, undefined, () => qAdd({ fn: fn + 'Many', args: [PIN, names, loc].concat(ex(f)), label: names.length + ' worker(s) ' + (fn === 'checkIn' ? 'checked in' : 'checked out') }));
+    const bad = r.errors.filter(e => !/already checked/.test(e)), was = r.errors.filter(e => /already checked/.test(e));   // "already checked out" = it was saved before
+    confBox(!bad.length, bad.length ? (r.ok ? '⚠ Only ' + r.ok + ' of ' + names.length + ' saved' : '❌ NOT saved') : '✅ Saved',
+      (r.ok ? r.ok + ' worker(s) ' + (fn === 'checkIn' ? 'checked in' : 'checked out') + '.\n' : '') + (was.length ? 'Already saved before: ' + was.join(', ') + '\n' : '') + (bad.length ? 'NOT done:\n' + bad.join('\n') + '\n' : '') + '\n' + confTxt(r.roster && r.roster.conf, fn));
+  }, e => { confBox(false, '❌ NOT saved', e + outsideHint(e)); refresh(); }, () => qAdd({ fn: fn + 'Many', args: [PIN, names, loc].concat(ex(f)), label: names.length + ' worker(s) ' + (fn === 'checkIn' ? 'checked in' : 'checked out') }));
   getLoc(loc => {
     if (fn === 'checkIn') { ask(inMsg(names, ''), () => go(loc)); return; }
     call('checkOutPreview', [PIN, names[0], names], p => ask(outMsg(p, names), f => go(loc, f)), undefined, () => qOut(names, loc, true));
@@ -1411,7 +1435,9 @@ function bulk(fn){
 function act(fn, i){
   const w = window._list[i];
   const ex = f => f ? [f.reason || '', f.note || '', f.brk || ''] : [];
-  const go = (loc, f) => call(fn, [PIN, w.name, false, loc].concat(ex(f)), d => { render(d); toast(w.name + (fn === 'checkIn' ? ' checked in' : ' checked out'), true); }, undefined,
+  const go = (loc, f) => call(fn, [PIN, w.name, false, loc].concat(ex(f)), d => { render(d); toast(w.name + (fn === 'checkIn' ? ' checked in' : ' checked out'), true);
+      const c = d && d.conf; if (c && (fn === 'checkIn' ? c.allIn && !c.outN : c.allOut)) confBox(true, '✅ Saved – shift complete', confTxt(c, fn)); },
+    e => { confBox(false, '❌ NOT saved', w.name + ': ' + e + outsideHint(e)); refresh(); },
     () => qAdd({ fn: fn, args: [PIN, w.name, true, loc].concat(ex(f)), label: w.name + (fn === 'checkIn' ? ' checked in' : ' checked out') }));
   getLoc(loc => {
     if (fn === 'checkIn') { ask(inMsg([w.name], w.leave ? w.leave.code : w.status && w.status !== 'P' ? w.status : ''), () => go(loc)); return; }
@@ -1972,7 +1998,7 @@ const qHH = at => new Date(at || Date.now()).toLocaleTimeString('en-GB', { hour:
    company) goes to the admins, not back to the supervisor. */
 function qAdd(it){
   it.tok = PIN; const q = qGet(); q.push(it); qSet(q);
-  qLocal(it); toast('✅ ' + it.label, true); qBar(); setTimeout(qSync, 5000);
+  qLocal(it); toast('📶 ' + it.label + ' – kept on this phone, NOT saved yet. It is sent by itself; you will see when it is saved.', true); qBar(); setTimeout(qSync, 5000);
 }
 function qLocal(it){   // show the punch on the screen straight away
   const d = window._D; if (!d || !d.list) return;
@@ -1992,7 +2018,7 @@ async function qSync(){
   const old = qGet('wmQf');   // "not saved" items left by the older app version: sent once more, quietly
   if (old.length) { const q0 = qGet(); old.filter(x => !qDone(x.msg)).forEach(x => q0.push({ fn: 'checkOut', args: ['', x.name, true, x.loc], tok: '', label: x.name })); qSet(q0); qSet([], 'wmQf'); }
   let q = qGet(); if (!q.length) return;
-  QBUSY = true; let sent = 0;
+  QBUSY = true; let sent = 0; const okL = [], badL = [];
   try {
     while (q.length) {
       const it = q[0], args = it.args.slice(), pin = /^T:/.test(PIN) && window._role === 'SUP' ? PIN : (it.tok || '');
@@ -2001,8 +2027,12 @@ async function qSync(){
       let r; try { r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: it.fn, args: args, tok: TOK, dev: DEV, q: 1 }) }).then(x => x.json()); } catch (e) { break; }
       if (!r.ok && /^SESSION_(ENDED|IDLE)$/.test(r.error)) { if (pin === PIN) break; it.tok = ''; qSet(q); break; }   // old login ended: sent after the next login
       q.shift(); qSet(q); sent++;
+      if (r.ok) { if (!(r.data && r.data.dup)) okL.push(it.label + ((r.data && r.data.errors || []).length ? ' – NOT done: ' + r.data.errors.join(', ') : '')); }
+      else if (!qDone(r.error)) badL.push(it.label + ': ' + r.error);
     }
-  } finally { QBUSY = false; qBar(); if (sent && window._role === 'SUP' && /^T:/.test(PIN)) refresh(); }
+  } finally { QBUSY = false; qBar(); if (sent && window._role === 'SUP' && /^T:/.test(PIN)) refresh();
+    if ((okL.length || badL.length) && window._role === 'SUP') confBox(!badL.length, badL.length ? '❌ Punch kept on the phone was NOT saved' : '✅ Saved now (sent after the internet came back)',
+      (okL.length ? 'Saved: ' + okL.join('\n') + '\n' : '') + (badL.length ? 'NOT saved: ' + badL.join('\n') + '\nThe admin has been told.' : '')); }
 }
 /* Haroon 20 Nov: a punch waiting on the phone is shown, so the supervisor knows (it is still sent by itself). */
 function qBar(){ const b = $('qbar'); if (!b) return; const n = qGet().length;
@@ -3090,7 +3120,7 @@ function tSave(){
                        en: early.map(e => e.split(': ')[1].replace(/ – select.*/, '')).join('\n') + '\nSelect a reason below.' },
             g => go(early.map(e => e.split(': ')[0]), g.reason, g.note));
         failed.push(...early);
-        toast(saved + ' worker(s) saved' + (failed.length ? ' · NOT saved: ' + failed.join(' | ') : ''), !failed.length);
+        confBox(!failed.length, failed.length ? (saved ? '⚠ Only ' + saved + ' of ' + names.length + ' saved' : '❌ NOT saved') : '✅ Saved', saved + ' worker(s) saved.' + (failed.length ? '\nNOT saved:\n' + failed.join('\n') : '') + (r.conf ? '\n\n' + confTxt(r.conf, tout ? 'checkOut' : 'checkIn') : ''));
         if (!failed.length) $('tNote').value = '';
       });
       go(names, '', '');

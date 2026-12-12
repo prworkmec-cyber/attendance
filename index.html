@@ -533,7 +533,7 @@ function tick(){
 }
 setInterval(tick, 1000); tick();
 const RO_FN = /^(serverNow|penHistory|login|getRoster|list|get|notifications|notifOld|photoMap|pushKey|myDocs|myDocGet|profList|profGet|profDocGet|coList|coFileGet|proList|proFeeFile|vacList|dashData|hrMonth|hrSlip|hrMgSlip|adminLive|adminGet|leaveStats|staffInfo|workerView|docReqList|docReqFile|checkOutPreview|tgCheck)/;
-const SLOW_FN = /^(tempAdd|tempSlip|tempEnd|healthNow|payList|payTest|payStart|paySup|paySignAdmin|payReopen|payPrint|payPdf|paySignAgain|myPayView|myPaySign|myPayDispute|myPayDownload|checkIn|checkOut|checkInMany|checkOutMany|checkOutPreview|adminSet|adminSetMany|adminPunch|warnEvidence|mySubmit|mySubmitAll|mySave|profDoc|profPhoto|coFile|proFee|addLeaveDoc|updateSlipsNow|closeMonthNow|preCloseNow|hrMonth|dashData|createSlip|signLsReceipt|addWarning|signWarning|signReq|lsToSup|penSigAdd|penDelDays|setLeaveSalary|addPenalty|addPenaltyDays|hr\w+)$/;
+const SLOW_FN = /^(renameWorker|tempAdd|tempSlip|tempEnd|healthNow|payList|payTest|payStart|paySup|paySignAdmin|payReopen|payPrint|payPdf|paySignAgain|myPayView|myPaySign|myPayDispute|myPayDownload|checkIn|checkOut|checkInMany|checkOutMany|checkOutPreview|adminSet|adminSetMany|adminPunch|warnEvidence|mySubmit|mySubmitAll|mySave|profDoc|profPhoto|coFile|proFee|addLeaveDoc|updateSlipsNow|closeMonthNow|preCloseNow|hrMonth|dashData|createSlip|signLsReceipt|addWarning|signWarning|signReq|lsToSup|penSigAdd|penDelDays|setLeaveSalary|addPenalty|addPenaltyDays|hr\w+)$/;
 let INFLIGHT = 0; const WAITQ = [];
 call('serverNow', [], t => { OFFSET = t - Date.now(); tick(); });
 
@@ -920,6 +920,7 @@ function hrPf(name){
     '<span>' + (r.active ? 'Active' : '<span class="flag">' + (r.temp ? 'Temp ended' : 'Removed') + '</span>') + '</span>' + (r.tabOk || r.temp ? '' : ' <span class="flag">No payslip</span>') + '</div>';
   h += '<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">' + (p ? btn('pri', '👤 Details &amp; documents', "prOpen('" + q + "')") : '') + btn('grey', '📄 Docs', "wDocs('" + q + "')");
   if (r) {
+    h += btn('grey', '✏️ Change name', "hrRen('" + q + "')");
     if (r.temp) h += btn('grey', '🧾 Slip', "tmpView('" + q + "')");
     if (!r.temp && !r.tabOk) h += btn('grey', 'Create payslip', 'mkSlip(' + i + ')');
     h += r.temp && r.active ? btn('out', 'End temp work', "tmpEndGo('" + q + "')") : btn(r.active ? 'out' : 'in', r.active ? 'Remove' : 'Restore', 'tog(' + i + ')');
@@ -933,6 +934,17 @@ function hrPerson(name){
   $('hrM').style.display = 'block'; $('hrM').scrollTop = 0;
 }
 /** After a change (shift, remove, profile saved…) the open profile shows the new state. */
+/** ✏️ Change a worker's name everywhere (Haroon 12 Dec): staff list, payslip, Daily Log, Salary Statement, vacation chart, logins, documents folder. */
+function hrRen(name){
+  ask({ title: '✏️ Change name', names: [name], yes: 'Change name', warn: true,
+        en: 'The new name replaces "' + name + '" everywhere: HR, payslip tab and payslip, Daily Log, Salary Statement, vacation chart, his login and documents folder.\nUse the full PASSPORT name.',
+        html: '<label>New name<br><input id="renN" value="' + esc(name) + '" style="width:100%" autocomplete="off"></label>' },
+    () => {
+      const n = $('renN').value.replace(/\s+/g, ' ').trim();
+      if (!n || n === name) { toast('Type the new name', false); return; }
+      call('renameWorker', [PIN, name, n], r => { drawStaff(r); $('hrM').style.display = 'none'; window._hpN = ''; hrLoad(); toast(name + ' → ' + n + ' (changed everywhere)', true); }, e => toast(e, false));
+    });
+}
 function hrPfRedraw(){ const el = $('hrPf'); if (el && window._hpN && $('hrM').style.display === 'block') el.outerHTML = hrPf(window._hpN); }
 /** Day / Night dropdown on each worker's line in the HR list (Haroon 11 Dec). Tapping it does not open the worker. */
 function hrShSel(name, sh){
@@ -1945,6 +1957,8 @@ const GUIDE = [
 // ---- Staff
 ['Staff', 'Add a new worker', 'new worker add staff join employee hire',
  ['Menu → 💼 HR → "➕ Add worker" (monthly salary or temporary).', 'Full PASSPORT name (no short names), shift, salary → it creates his payslip and Daily Log entries.', 'Then tap his name in HR → 👤 Details & documents.']],
+['Staff', 'Change a worker\'s name (spelling mistake)', 'name change rename spelling wrong correct edit name',
+ ['💼 HR → tap the worker → ✏️ Change name.', 'Type the full PASSPORT name → Change name.', 'It changes everywhere at once: HR, payslip, Daily Log, Salary Statement, vacation chart, his login and documents.', 'Other details (passport, visa, ID, joining date, designation) → 👤 Details & documents.']],
 ['Staff', 'Worker documents (passport, visa, Emirates ID, insurance)', 'documents passport visa emirates id insurance upload expiry',
  ['💼 HR → tap the worker → 👤 Details & documents.', 'Type number + expiry date, then 📷 Camera, 🖼 Gallery / file, or drag & drop for each document.', 'Press Save (the photo of the worker saves at once).', 'Reminders: 30 and 15 days before, then every day from 10 days before until the new date is saved.']],
 ['Staff', 'Change a worker\'s shift', 'shift change day night move',

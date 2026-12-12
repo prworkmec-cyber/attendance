@@ -533,7 +533,7 @@ function tick(){
 }
 setInterval(tick, 1000); tick();
 const RO_FN = /^(serverNow|penHistory|login|getRoster|list|get|notifications|notifOld|photoMap|pushKey|myDocs|myDocGet|profList|profGet|profDocGet|coList|coFileGet|proList|proFeeFile|vacList|dashData|hrMonth|hrSlip|hrMgSlip|adminLive|adminGet|leaveStats|staffInfo|workerView|docReqList|docReqFile|checkOutPreview|tgCheck)/;
-const SLOW_FN = /^(renameWorker|tempAdd|tempSlip|tempEnd|healthNow|payList|payTest|payStart|paySup|paySignAdmin|payReopen|payPrint|payPdf|paySignAgain|myPayView|myPaySign|myPayDispute|myPayDownload|checkIn|checkOut|checkInMany|checkOutMany|checkOutPreview|adminSet|adminSetMany|adminPunch|warnEvidence|mySubmit|mySubmitAll|mySave|profDoc|profPhoto|coFile|proFee|addLeaveDoc|updateSlipsNow|closeMonthNow|preCloseNow|hrMonth|dashData|createSlip|signLsReceipt|addWarning|signWarning|signReq|lsToSup|penSigAdd|penDelDays|setLeaveSalary|addPenalty|addPenaltyDays|hr\w+)$/;
+const SLOW_FN = /^(tempEdit|renameWorker|tempAdd|tempSlip|tempEnd|healthNow|payList|payTest|payStart|paySup|paySignAdmin|payReopen|payPrint|payPdf|paySignAgain|myPayView|myPaySign|myPayDispute|myPayDownload|checkIn|checkOut|checkInMany|checkOutMany|checkOutPreview|adminSet|adminSetMany|adminPunch|warnEvidence|mySubmit|mySubmitAll|mySave|profDoc|profPhoto|coFile|proFee|addLeaveDoc|updateSlipsNow|closeMonthNow|preCloseNow|hrMonth|dashData|createSlip|signLsReceipt|addWarning|signWarning|signReq|lsToSup|penSigAdd|penDelDays|setLeaveSalary|addPenalty|addPenaltyDays|hr\w+)$/;
 let INFLIGHT = 0; const WAITQ = [];
 call('serverNow', [], t => { OFFSET = t - Date.now(); tick(); });
 
@@ -922,7 +922,7 @@ function hrPf(name){
   h += '<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">' + (p ? btn('pri', '👤 Details &amp; documents', "prOpen('" + q + "')") : '') + btn('grey', '📄 Docs', "wDocs('" + q + "')");
   if (r) {
     h += btn('grey', '✏️ Change name', "hrRen('" + q + "')");
-    if (r.temp) h += btn('grey', '🧾 Slip', "tmpView('" + q + "')");
+    if (r.temp) h += btn('grey', '🧾 Slip', "tmpView('" + q + "')") + (r.active ? btn('grey', '✏️ Wage / hours', "tmpEdit('" + q + "')") : '');
     if (!r.temp && !r.tabOk) h += btn('grey', 'Create payslip', 'mkSlip(' + i + ')');
     h += r.temp && r.active ? btn('out', 'End temp work', "tmpEndGo('" + q + "')") : btn(r.active ? 'out' : 'in', r.active ? 'Remove' : 'Restore', 'tog(' + i + ')');
   }
@@ -945,6 +945,21 @@ function hrRen(name){
       if (!n || n === name) { toast('Type the new name', false); return; }
       call('renameWorker', [PIN, name, n], r => { drawStaff(r); $('hrM').style.display = 'none'; window._hpN = ''; hrLoad(); toast(name + ' → ' + n + ' (changed everywhere)', true); }, e => toast(e, false));
     });
+}
+/** ✏️ Temporary worker: change daily wage, shift hours, lunch, first day (Haroon 12 Dec). */
+function tmpEdit(name){
+  const r = (window._staff || []).find(z => z.name === name), t = r && r.temp; if (!t) return;
+  const f = (id, l, v, ty, ex) => '<label style="display:block;margin-top:6px">' + l + '<br><input id="' + id + '" type="' + (ty || 'number') + '" value="' + esc(v) + '" style="width:100%"' + (ex || '') + ' oninput="teHint()"></label>';
+  ask({ title: '✏️ ' + name + ' – wage / hours', yes: 'Save', warn: true,
+        en: 'His running slip is worked out again from his first day with the new figures.',
+        html: f('teW', 'Daily wage (AED)', t.wage, 'number', ' min="1" step="any"') + f('teH', 'Shift hours (with lunch)', t.hours, 'number', ' min="1" max="16" step="0.5"') +
+              f('teL', 'Lunch (hours, not paid)', t.lunch, 'number', ' min="0" step="0.5"') + f('teS', 'First day', t.start, 'date') + '<div id="teHint" class="hint" style="margin-top:8px"></div>' },
+    () => call('tempEdit', [PIN, name, $('teW').value, $('teH').value, $('teL').value, $('teS').value], x => { drawStaff(x); hrPfRedraw(); toast(name + ': wage / hours saved', true); }, e => toast(e, false)));
+  setTimeout(() => $('teW') && teHint(), 0);
+}
+function teHint(){
+  const w = Number($('teW').value), h = Number($('teH').value), l = Number($('teL').value) || 0;
+  $('teHint').innerHTML = w > 0 && h > l ? 'Paid <b>' + (h - l) + ' h a day</b> → AED <b>' + (w / (h - l)).toFixed(2) + ' per hour</b> (full day = AED ' + w + ').' : 'Check the figures.';
 }
 function hrPfRedraw(){ const el = $('hrPf'); if (el && window._hpN && $('hrM').style.display === 'block') el.outerHTML = hrPf(window._hpN); }
 /** Day / Night dropdown on each worker's line in the HR list (Haroon 11 Dec). Tapping it does not open the worker. */

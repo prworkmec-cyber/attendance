@@ -894,6 +894,7 @@ function hrList(r){
   $('hrL').innerHTML = (r.ix && r.ix.length ? '<div class="card" style="background:#FFF8E1;border:1px solid #F59E0B"><b>📋 Salary Index changed – confirm</b><div class="hint">Someone typed a new salary in the Salary Index. Pay changes only after you confirm.</div>' +
       r.ix.map((d, i) => '<div class="it" style="padding:6px 0;border-top:1px solid var(--line)"><b>' + esc(d.name) + '</b>' + ixc(d.from.basic, d.to.basic, 'basic') + ixc(d.from.food, d.to.food, 'food') + ixc(d.from.other, d.to.other, 'other') +
         '<div class="row" style="margin-top:4px"><button class="in sm" onclick="hrIxYes(' + i + ')">✓ Apply</button><button class="grey sm" onclick="hrIxNo(' + i + ')">Ignore</button></div></div>').join('') + '</div>' : '') +
+    '<div id="hrTp">' + hrOthers(r, true) + '</div>' +
     '<table class="hrt" style="width:100%"><tr><th>Worker</th><th class="r">Days</th><th class="r">OT h</th><th class="r">Gross</th></tr>' +
     rows.map(x => (x.shift !== g ? (g = x.shift, '<tr><td colspan="4" style="font-weight:bold;color:var(--blue);padding-top:12px">' + esc(x.shift) + ' SHIFT</td></tr>') : '') +
       '<tr class="w" onclick="hrOpen(\'' + esc(x.name).replace(/'/g, "\\'") + '\')"><td>' + av(x.name) + esc(x.name) + hrShSel(x.name, x.shift) + (x.ded ? ' <span class="hint">−' + x.ded + '</span>' : '') + (x.bonus ? ' <span class="hint" style="color:#2E7D32">+' + x.bonus + '</span>' : '') + '</td><td class="r">' + x.days + '</td><td class="r">' + x.ot + '</td><td class="r"><b>' + hrAed(x.gross) + '</b></td></tr>').join('') +
@@ -956,10 +957,11 @@ function hrShGo(name, sel){
   chShift(i, sel);
 }
 /** Under the payroll table: people who are not on this month's payslips. */
-function hrOthers(r){
+/** Under the payroll table: removed / no payslip. tmp = true → active temporary workers, shown ABOVE the payroll table (Haroon 12 Dec). */
+function hrOthers(r, tmp){
   const on = {}; r.rows.forEach(x => on[x.name] = 1);
-  const l = bySh((window._staff || []).filter(x => !on[x.name])); if (!l.length) return '';
-  return '<div style="font-weight:bold;color:var(--blue);padding-top:16px">NOT ON PAYSLIPS <span class="hint">(temporary, removed, no payslip)</span></div>' +
+  const l = bySh((window._staff || []).filter(x => !on[x.name] && (tmp ? x.temp && x.active : !(x.temp && x.active)))); if (!l.length) return '';
+  return '<div style="font-weight:bold;color:var(--blue);padding-top:' + (tmp ? '4px' : '16px') + '">' + (tmp ? '⏱ TEMPORARY WORKERS <span class="hint">(daily wage, no payslip)</span>' : 'NOT ON PAYSLIPS <span class="hint">(temp ended, removed, no payslip)</span>') + '</div>' +
     l.map(x => '<div class="row w" style="padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer" onclick="hrPerson(\'' + jsq(x.name) + '\')"><span style="flex:1">' + av(x.name) + esc(x.name) + hrShSel(x.name, x.shift) + '</span><span class="hint">' +
       (x.temp ? (x.active ? '⏱ Temporary' : '⏱ Temp ended') : !x.active ? 'Removed' : 'No payslip') + '</span></div>').join('');
 }
@@ -3248,7 +3250,7 @@ function drawStaff(rows){
     '<td style="white-space:nowrap"><button class="grey xs" onclick="wDocs(\'' + esc(r.name).replace(/'/g, "\\'") + '\')">📄 Docs</button> ' + (r.temp ? '<button class="grey xs" onclick="tmpView(window._staff[' + i + '].name)">🧾 Slip</button> ' : '') + (r.temp && r.active ? '<button class="out xs" onclick="tmpEndGo(window._staff[' + i + '].name)">End temp work</button>' : '<button class="' + (r.active ? 'out' : 'in') + ' xs" onclick="tog(' + i + ')">' + (r.active ? 'Remove' : 'Restore') + '</button>') + '</td></tr>'
   ).join('') + prMgmt();
   window._staff = rows;
-  if (window._hrR && $('hrOt')) $('hrOt').innerHTML = hrOthers(window._hrR);   // HR list and open profile use the new list at once
+  if (window._hrR && $('hrOt')) { $('hrOt').innerHTML = hrOthers(window._hrR); if ($('hrTp')) $('hrTp').innerHTML = hrOthers(window._hrR, true); }   // HR list and open profile use the new list at once
   hrPfRedraw();
   const keep = $('aWorker').value;
   $('aWorker').innerHTML = grpOpts(rows, r => r.name + (r.active ? '' : ' (removed)'));

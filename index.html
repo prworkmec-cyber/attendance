@@ -560,7 +560,7 @@ function tick(){
 }
 setInterval(tick, 1000); tick();
 const RO_FN = /^(serverNow|penHistory|login|getRoster|list|get|notifications|notifOld|photoMap|pushKey|myDocs|myDocGet|profList|profGet|profDocGet|coList|coFileGet|proList|proFeeFile|vacList|dashData|hrMonth|hrSlip|hrMgSlip|adminLive|adminGet|leaveStats|staffInfo|workerView|docReqList|docReqFile|checkOutPreview|tgCheck)/;
-const SLOW_FN = /^(makeWorkerPin|tempEdit|renameWorker|tempAdd|tempSlip|tempEnd|healthNow|payList|payTest|payStart|paySup|paySignAdmin|payReopen|payPrint|payPdf|paySignAgain|myPayView|myPaySign|myPayDispute|myPayDownload|checkIn|checkOut|checkInMany|checkOutMany|checkOutPreview|adminSet|adminSetMany|adminPunch|warnEvidence|mySubmit|mySubmitAll|mySave|profDoc|profPhoto|coFile|proFee|addLeaveDoc|updateSlipsNow|closeMonthNow|preCloseNow|hrMonth|dashData|createSlip|signLsReceipt|addWarning|addPaperWarning|sendWarningDraft|signWarning|signReq|lsToSup|penSigAdd|penDelDays|setLeaveSalary|addPenalty|addPenaltyDays|hr\w+)$/;
+const SLOW_FN = /^(addPenaltyHrsPay|addPenaltyDays|makeWorkerPin|tempEdit|renameWorker|tempAdd|tempSlip|tempEnd|healthNow|payList|payTest|payStart|paySup|paySignAdmin|payReopen|payPrint|payPdf|paySignAgain|myPayView|myPaySign|myPayDispute|myPayDownload|checkIn|checkOut|checkInMany|checkOutMany|checkOutPreview|adminSet|adminSetMany|adminPunch|warnEvidence|mySubmit|mySubmitAll|mySave|profDoc|profPhoto|coFile|proFee|addLeaveDoc|updateSlipsNow|closeMonthNow|preCloseNow|hrMonth|dashData|createSlip|signLsReceipt|addWarning|addPaperWarning|sendWarningDraft|signWarning|signReq|lsToSup|penSigAdd|penDelDays|setLeaveSalary|addPenalty|addPenaltyDays|hr\w+)$/;
 let INFLIGHT = 0; const WAITQ = [];
 call('serverNow', [], t => { OFFSET = t - Date.now(); tick(); });
 
@@ -1148,9 +1148,21 @@ function hrDay(i){
 }
 function hrDocs(){ const x = window._hsX, s = window._hs; $('modal').style.display = 'none'; docView({ name: s.name, code: x.code, from: x.from }, true); }
 function hrDocAdd(){ const x = window._hsX, s = window._hs; $('modal').style.display = 'none'; docAdd({ name: s.name, code: x.code, from: x.from, to: x.to, days: x.days, hr: true }); }
+/* ---- Haroon 20 Dec: rejecting a leave (unpaid / refused) can add an extra deduction – none, 1–3 hours or 1–3 days of basic pay ---- */
+const xdHtml = why => '<label style="display:block;margin-top:10px">Extra deduction<br><select id="xdSel" style="width:100%"><option value="">None – only the unpaid day(s)</option><option value="1">1 hour of basic pay</option><option value="2">2 hours of basic pay</option><option value="3">3 hours of basic pay</option><option value="d1">1 day of basic pay</option><option value="d2">2 days of basic pay</option><option value="d3">3 days of basic pay</option></select></label>' +
+  '<input id="xdWhy" value="' + esc(why) + '" placeholder="Reason for the deduction" style="width:100%;margin-top:6px">';
+function xdRead(){ const v = $('xdSel') ? $('xdSel').value : ''; if (!v) return null; const d = /^d/.test(v); return { days: d ? Number(v.slice(1)) : 0, hrs: d ? 0 : Number(v), why: ($('xdWhy').value || '').trim() || 'Leave rejected' }; }
+function xdGo(name, ds, x, done){
+  if (!x) return done && done();
+  penSig(name, (x.days ? '−' + x.days + ' day(s) of basic pay' : '−' + x.hrs + ' h of basic pay') + ' · Reason: ' + x.why,
+    sig => call(x.days ? 'addPenaltyDays' : 'addPenaltyHrsPay', [PIN, name, ds, x.days || x.hrs, x.why, sig], m => { toast(typeof m === 'string' ? m : name + ': extra deduction saved', true); if (done) done(); }, e => toast(e, false)));
+}
 function hrDecide(dec){
   const x = window._hsX, s = window._hs; $('modal').style.display = 'none';
-  call('decideLeave', [PIN, s.tab, x.code, x.from, x.to, dec, ''], () => { toast(s.name + ': ' + (dec === 'Approved' ? 'paid' : 'unpaid') + ' – payslip updates in about a minute', true); hrOpen(s.name); });
+  const go = xd => call('decideLeave', [PIN, s.tab, x.code, x.from, x.to, dec, ''], () => { toast(s.name + ': ' + (dec === 'Approved' ? 'paid' : 'unpaid') + ' – payslip updates in about a minute', true); xdGo(s.name, x.from, xd, () => hrOpen(s.name)); });
+  if (dec === 'Approved') return go(null);
+  ask({ title: 'Mark unpaid', names: [s.name], yes: 'Mark unpaid', warn: true, en: (LEAVE[x.code] || x.code) + ', ' + niceD(x.from) + (x.to && x.to !== x.from ? ' – ' + niceD(x.to) : '') + ': mark as UNPAID?',
+        html: xdHtml((LEAVE[x.code] || x.code) + ' rejected – ' + niceD(x.from)) }, () => go(xdRead()));
 }
 function hrEdit(i){
   const s = window._hs, d = s.days[i];
@@ -2283,8 +2295,10 @@ function lrDraw(r){
 function lrDo(k, dec){
   const q = window._lr[k], note = $('lrN' + k).value;
   ask({ title: (dec === 'Refused' ? 'Refuse' : dec === 'Unpaid' ? 'Approve as unpaid' : 'Approve (paid)') + ' – ' + q.tab, names: [q.tab], warn: dec === 'Refused', yes: dec === 'Refused' ? 'Refuse' : 'Approve',
-        en: q.type + ', ' + rqDays(q) + (dec === 'Refused' ? '' : '\nThe leave is booked ahead: on these days ' + q.tab + ' shows as on leave' + (q.code === 'AV' ? ' (annual vacation).' : (dec === 'Approved' ? ', paid.' : ', unpaid.'))) },
-    () => call('adminDecideReq', [PIN, q.id, dec, note], r => { lrDraw(r); toast(q.tab + ': ' + dec.toLowerCase(), true); }));
+        en: q.type + ', ' + rqDays(q) + (dec === 'Refused' ? '' : '\nThe leave is booked ahead: on these days ' + q.tab + ' shows as on leave' + (q.code === 'AV' ? ' (annual vacation).' : (dec === 'Approved' ? ', paid.' : ', unpaid.'))),
+        html: dec === 'Approved' ? '' : xdHtml(q.type + ' ' + (dec === 'Refused' ? 'refused' : 'unpaid') + ' – ' + niceD(q.from)) },
+    () => { const xd = dec === 'Approved' ? null : xdRead();
+      call('adminDecideReq', [PIN, q.id, dec, note], r => { lrDraw(r); toast(q.tab + ': ' + dec.toLowerCase(), true); xdGo(q.tab, q.from, xd); }); });
 }
 /* admin: worker PIN */
 /* ---- 👤 Staff details (documents, contacts, photo) + ⚠ expiring documents ---- */
@@ -3055,8 +3069,10 @@ function docDel(row){
 function apDo(k, dec){
   const p = window._ap[k], note = $('apN' + k).value.trim();
   ask({ title: dec === 'Approved' ? 'Approve leave' : 'Mark unpaid', names: [p.name], yes: dec === 'Approved' ? 'Approve' : 'Mark unpaid', warn: dec !== 'Approved',
-        en: (LEAVE[p.code] || p.code) + ', ' + niceD(p.from) + (p.days > 1 ? ' – ' + niceD(p.to) : '') + ': ' + (dec === 'Approved' ? 'approve as PAID leave?' : 'mark as UNPAID?') + (p.code === 'EL' ? '\nThis decision also applies to the remaining days of this leave.' : '') },
-    () => call('decideLeave', [PIN, p.name, p.code, p.from, p.to, dec, note], l => { apDraw(l); toast(p.name + ': ' + (dec === 'Approved' ? 'approved' : 'unpaid'), true); }));
+        en: (LEAVE[p.code] || p.code) + ', ' + niceD(p.from) + (p.days > 1 ? ' – ' + niceD(p.to) : '') + ': ' + (dec === 'Approved' ? 'approve as PAID leave?' : 'mark as UNPAID?') + (p.code === 'EL' ? '\nThis decision also applies to the remaining days of this leave.' : ''),
+        html: dec === 'Approved' ? '' : xdHtml((LEAVE[p.code] || p.code) + ' rejected – ' + niceD(p.from)) },
+    () => { const xd = dec === 'Approved' ? null : xdRead();
+      call('decideLeave', [PIN, p.name, p.code, p.from, p.to, dec, note], l => { apDraw(l); toast(p.name + ': ' + (dec === 'Approved' ? 'approved' : 'unpaid'), true); xdGo(p.name, p.from, xd); }); });
 }
 /* ---- admin warnings ---- */
 function wnLoad(){ call('listWarnings', [PIN], wnDraw); call('listWarningDrafts', [PIN], wdDraw); }

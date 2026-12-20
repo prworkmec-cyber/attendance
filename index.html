@@ -273,6 +273,18 @@ button.wait{opacity:.5;filter:grayscale(1);cursor:progress;pointer-events:none}
       <input id="wnReason" placeholder="Reason (required)" style="width:100%;margin-top:6px">
       <button class="out" style="width:100%;margin-top:6px" onclick="wnGive()">⚠ Give warning</button>
       <div id="wnList" style="margin-top:12px">Loading…</div>
+      <div style="margin-top:14px;padding-top:8px;border-top:2px solid var(--line)">
+        <b>📝 Draft letters</b>
+        <div class="hint">Only admins see drafts. The worker and his supervisor are told nothing, and the draft is not counted, until you press 📤 Send to supervisor.</div>
+        <div id="wdList" style="margin-top:6px">Loading…</div>
+        <button id="wdNew" class="grey" style="width:100%;margin-top:6px" onclick="wdEdit()">＋ New draft letter</button>
+        <div id="wdEd" style="display:none;margin-top:8px">
+          <select id="wdWorker" style="width:100%"></select>
+          <input id="wdReason" maxlength="300" placeholder="Short reason – shown in his notification and in the lists" style="width:100%;margin-top:6px">
+          <textarea id="wdBody" rows="14" placeholder="Full letter text.&#10;First line may be: Subject: …&#10;Blank line = new paragraph · lines starting with - = bullets · 1. 2. = numbered list" style="width:100%;margin-top:6px;font:inherit"></textarea>
+          <div class="row" style="gap:6px;margin-top:6px"><button class="grey" style="flex:1" onclick="wdCancel()">Cancel</button><button class="pri" style="flex:1" onclick="wdSave()">💾 Save draft</button></div>
+        </div>
+      </div>
     </div>
     <div class="card" data-pg="att" id="attPen">
       <b>⏱ Penalty – deduct hours or days</b>
@@ -539,7 +551,7 @@ function tick(){
 }
 setInterval(tick, 1000); tick();
 const RO_FN = /^(serverNow|penHistory|login|getRoster|list|get|notifications|notifOld|photoMap|pushKey|myDocs|myDocGet|profList|profGet|profDocGet|coList|coFileGet|proList|proFeeFile|vacList|dashData|hrMonth|hrSlip|hrMgSlip|adminLive|adminGet|leaveStats|staffInfo|workerView|docReqList|docReqFile|checkOutPreview|tgCheck)/;
-const SLOW_FN = /^(makeWorkerPin|tempEdit|renameWorker|tempAdd|tempSlip|tempEnd|healthNow|payList|payTest|payStart|paySup|paySignAdmin|payReopen|payPrint|payPdf|paySignAgain|myPayView|myPaySign|myPayDispute|myPayDownload|checkIn|checkOut|checkInMany|checkOutMany|checkOutPreview|adminSet|adminSetMany|adminPunch|warnEvidence|mySubmit|mySubmitAll|mySave|profDoc|profPhoto|coFile|proFee|addLeaveDoc|updateSlipsNow|closeMonthNow|preCloseNow|hrMonth|dashData|createSlip|signLsReceipt|addWarning|signWarning|signReq|lsToSup|penSigAdd|penDelDays|setLeaveSalary|addPenalty|addPenaltyDays|hr\w+)$/;
+const SLOW_FN = /^(makeWorkerPin|tempEdit|renameWorker|tempAdd|tempSlip|tempEnd|healthNow|payList|payTest|payStart|paySup|paySignAdmin|payReopen|payPrint|payPdf|paySignAgain|myPayView|myPaySign|myPayDispute|myPayDownload|checkIn|checkOut|checkInMany|checkOutMany|checkOutPreview|adminSet|adminSetMany|adminPunch|warnEvidence|mySubmit|mySubmitAll|mySave|profDoc|profPhoto|coFile|proFee|addLeaveDoc|updateSlipsNow|closeMonthNow|preCloseNow|hrMonth|dashData|createSlip|signLsReceipt|addWarning|sendWarningDraft|signWarning|signReq|lsToSup|penSigAdd|penDelDays|setLeaveSalary|addPenalty|addPenaltyDays|hr\w+)$/;
 let INFLIGHT = 0; const WAITQ = [];
 call('serverNow', [], t => { OFFSET = t - Date.now(); tick(); });
 
@@ -1599,21 +1611,23 @@ function warnSign(name, n, why, go){
 /** Official warning letter – printable / Save as PDF. */
 function wlShow(L){
   const mon = new Date(L.ds + 'T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-  const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+  const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'), B = L.body ? wlBody(L.body) : null;
   $('wlB').innerHTML =
     '<img src="logo.png" alt="WORKMEC" style="display:block;max-width:220px;margin:0 auto 6px">' +
     '<h2 style="text-align:center;margin:6px 0;letter-spacing:2px">WARNING LETTER</h2>' +
-    '<div class="lt"><span>Ref: <b>' + esc(L.no || L.id) + '</b></span><span>Date: <b>' + esc(L.at) + '</b></span></div>' +
+    '<div class="lt"><span>Ref: <b>' + esc(L.no || (L.draft ? '– given when sent' : L.id)) + '</b></span><span>Date: <b>' + esc(L.at) + '</b></span></div>' +
+    (L.draft ? '<div class="wd">DRAFT – not sent yet. Only admins can see this.</div>' : '') +
     (L.removed ? '<div class="wd">WITHDRAWN – ' + esc(L.removed) + '</div>' : '') +
     '<div>To: <b>' + esc(L.name) + '</b>' + (L.shift ? ' · ' + esc(L.shift) + ' shift' : '') + '</div>' +
+    (B ? '<div class="sub">' + esc(B.sub || ('Subject: ' + ord(L.n) + ' warning – ' + mon)) + '</div>' + B.html :
     '<div class="sub">Subject: ' + ord(L.n) + ' warning – ' + esc(mon) + '</div>' +
     '<p>This letter is a formal warning issued to you regarding the following:</p>' +
-    '<p style="border-left:3px solid #C62828;padding:4px 10px;background:#FFF5F5"><b>' + esc(L.reason) + '</b></p>' +
+    '<p style="border-left:3px solid #C62828;padding:4px 10px;background:#FFF5F5"><b>' + esc(L.reason) + '</b></p>') +
     '<p>This is your <b>' + ord(L.n) + '</b> warning in ' + esc(mon) + ' (shift date ' + esc(niceD(L.ds)) + ').' +
     (L.cut ? ' As this is your ' + ord(L.n) + ' warning this month, <b>4 (four) hours have been deducted</b> from your basic hours for ' + esc(niceD(L.ds)) + ', as per company policy.'
            : ' On the 4th warning in a month, 4 hours are deducted from basic hours.') + '</p>' +
     (L.evOn ? '<p>Evidence (photo / video taken at the time) is kept on file with this letter.</p>' : '') +
-    '<p>You are required to correct this immediately. Repeated violations will lead to further disciplinary action.</p>' +
+    (B ? '' : '<p>You are required to correct this immediately. Repeated violations will lead to further disciplinary action.</p>') +
     '<div style="display:flex;flex-wrap:wrap;gap:24px;margin-top:18px">' +
       '<div style="flex:1;min-width:200px"><div class="hint">Issued by</div><b>Management</b><br>WORKMEC FZE</div>' +
       '<div style="flex:1;min-width:200px"><div class="hint">Employee acknowledgement</div>' +
@@ -3027,7 +3041,7 @@ function apDo(k, dec){
     () => call('decideLeave', [PIN, p.name, p.code, p.from, p.to, dec, note], l => { apDraw(l); toast(p.name + ': ' + (dec === 'Approved' ? 'approved' : 'unpaid'), true); }));
 }
 /* ---- admin warnings ---- */
-function wnLoad(){ call('listWarnings', [PIN], wnDraw); }
+function wnLoad(){ call('listWarnings', [PIN], wnDraw); call('listWarningDrafts', [PIN], wdDraw); }
 function wnDraw(l){
   window._wn = l || []; wnHint();
   const by = {}; window._wn.forEach(w => (by[w.name] = by[w.name] || []).push(w));
@@ -3039,6 +3053,49 @@ function wnDraw(l){
         : niceD(w.ds) + ' · ' + esc(w.reason) + ' · by ' + esc(w.by) + (w.signed ? ' · ✍ signed' : w.refused ? ' · <b style="color:#C62828">refused to sign</b>' : '') +
           (w.ev ? ' <a href="' + esc(w.ev) + '" target="_blank">📎 Evidence</a>' : '') + ' <button class="grey sm" onclick="wlOpen(\'' + esc(w.id) + '\')">📄 Letter</button> <button class="grey sm" onclick="wnDel(\'' + esc(w.id) + '\')">Remove</button>') + '</div>').join('') + '</div>';
   }).join('');
+}
+/* ---- 📝 draft warning letters (Haroon 20 Dec): admins only until "Send to supervisor" ---- */
+function wlBody(t){
+  const bl = String(t || '').replace(/\r\n?/g, '\n').trim().split(/\n\s*\n/); let sub = '';
+  if (/^subject\s*:/i.test(bl[0] || '') && bl[0].indexOf('\n') < 0) sub = bl.shift();
+  return { sub: sub, html: bl.map(b => { const L = b.split('\n').map(x => x.trim()).filter(Boolean);
+    if (L.every(x => /^[-•]\s/.test(x))) return '<ul>' + L.map(x => '<li>' + esc(x.replace(/^[-•]\s+/, '')) + '</li>').join('') + '</ul>';
+    if (L.every(x => /^\d+[.)]\s/.test(x))) return '<ol>' + L.map(x => '<li>' + esc(x.replace(/^\d+[.)]\s+/, '')) + '</li>').join('') + '</ol>';
+    return '<p>' + L.map(esc).join('<br>') + '</p>'; }).join('') };
+}
+function wdDraw(l){
+  window._wd = l || [];
+  $('wdList').innerHTML = !window._wd.length ? '<div class="hint">No drafts.</div>' : window._wd.map((d, k) =>
+    '<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>' + esc(d.name) + '</b> · <span class="hint">saved ' + esc(d.at) + '</span><div>' + esc(d.reason) + '</div>' +
+    '<div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="grey sm" onclick="wlOpen(\'' + esc(d.id) + '\')">📄 Letter</button>' +
+    '<button class="grey sm" onclick="wdEdit(' + k + ')">✏️ Edit</button><button class="grey sm" onclick="wdDel(' + k + ')">🗑 Delete</button>' +
+    '<button class="out sm" onclick="wdSend(' + k + ')">📤 Send to supervisor</button></div></div>').join('');
+}
+function wdEdit(k){
+  const d = k === undefined ? null : window._wd[k];
+  $('wdWorker').innerHTML = $('wnWorker').innerHTML; $('wdWorker').value = d ? d.name : '';
+  $('wdReason').value = d ? d.reason : ''; $('wdBody').value = d ? d.body : ''; window._wdId = d ? d.id : '';
+  $('wdEd').style.display = ''; $('wdNew').style.display = 'none'; $('wdEd').scrollIntoView({ block: 'start' });
+}
+function wdCancel(){ $('wdEd').style.display = 'none'; $('wdNew').style.display = ''; window._wdId = ''; }
+function wdSave(){
+  const name = $('wdWorker').value, why = $('wdReason').value.trim(), body = $('wdBody').value.trim();
+  if (!name) { toast('Select a worker', false); return; }
+  if (!why) { toast('Write the short reason', false); return; }
+  if (!body) { toast('Write the letter text', false); return; }
+  call('saveWarningDraft', [PIN, window._wdId || '', name, why, body], l => { wdDraw(l); wdCancel(); toast('Draft saved – nobody has been told yet', true); });
+}
+function wdDel(k){
+  const d = window._wd[k];
+  ask({ title: 'Delete draft', names: [d.name], yes: 'Delete', warn: true, en: 'Delete this draft letter?\n' + d.reason },
+    () => call('deleteWarningDraft', [PIN, d.id], l => { wdDraw(l); toast('Draft deleted', true); }));
+}
+function wdSend(k){
+  const d = window._wd[k], n = wnCount(d.name) + 1;
+  ask({ title: '📤 Send warning', names: [d.name], yes: 'Send', warn: true,
+        en: 'Send this letter now?\n• It becomes warning ' + n + ' this month and gets its WM-W number.' + (n % 4 === 0 ? '\n• This is the 4th warning: 4 HOURS are deducted from his basic hours today.' : '') +
+            '\n• ' + d.name + ' gets a notification, and his supervisor is asked to take his signature.\nReason: ' + d.reason },
+    () => call('sendWarningDraft', [PIN, d.id], m => { wdDraw(m.drafts); toast(m.msg + ' – his supervisor will take the signature', true); wnLoad(); wlShow(m.letter); }));
 }
 function wnCount(n){ return (window._wn || []).filter(w => w.name === n && w.type === 'W').length; }
 function wnHint(){ const n = $('wnWorker').value; $('wnCur').textContent = n ? n + ': ' + wnCount(n) + ' warning(s) this month' : ''; }

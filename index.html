@@ -280,6 +280,15 @@ button.wait{opacity:.5;filter:grayscale(1);cursor:progress;pointer-events:none}
           <div class="row" style="gap:6px;margin-top:6px"><button class="grey" style="flex:1" onclick="wdCancel()">Cancel</button><button class="pri" style="flex:1" onclick="wdSave()">💾 Save draft</button></div>
         </div>
       </div>
+      <button id="ppBtn" class="grey" style="width:100%;margin-top:6px" onclick="ppToggle()">▸ 📎 Add paper letter (given outside the app)</button>
+      <div id="ppEd" style="display:none;margin-top:6px;padding:8px;border:1px solid var(--line);border-radius:8px">
+        <div class="hint">Counted like a normal warning on the letter's date (monthly count and the 4th-warning 4 h cut). The worker is told and sees it in his warnings. The scan is kept in Drive.</div>
+        <select id="ppWorker" style="width:100%;margin-top:6px"></select>
+        <div class="row" style="gap:6px;margin-top:6px"><label style="flex:1">Letter date<br><input type="date" id="ppDate" style="width:100%"></label><label style="flex:1">Letter number<br><input id="ppNo" maxlength="40" placeholder="as printed on the paper" style="width:100%"></label></div>
+        <input id="ppReason" maxlength="300" placeholder="Reason (short)" style="width:100%;margin-top:6px">
+        <label class="hint" style="display:block;margin-top:6px">Photo or PDF of the signed letter<br><input type="file" id="ppFile" accept="image/*,application/pdf"></label>
+        <button class="pri" style="width:100%;margin-top:8px" onclick="ppSave()">💾 Save paper letter</button>
+      </div>
       <div class="row" style="margin-top:8px"><select id="wnWorker" style="flex:1" onchange="wnHint()"></select></div>
       <div id="wnCur" class="hint"></div>
       <input id="wnReason" placeholder="Reason (required)" style="width:100%;margin-top:6px">
@@ -551,7 +560,7 @@ function tick(){
 }
 setInterval(tick, 1000); tick();
 const RO_FN = /^(serverNow|penHistory|login|getRoster|list|get|notifications|notifOld|photoMap|pushKey|myDocs|myDocGet|profList|profGet|profDocGet|coList|coFileGet|proList|proFeeFile|vacList|dashData|hrMonth|hrSlip|hrMgSlip|adminLive|adminGet|leaveStats|staffInfo|workerView|docReqList|docReqFile|checkOutPreview|tgCheck)/;
-const SLOW_FN = /^(makeWorkerPin|tempEdit|renameWorker|tempAdd|tempSlip|tempEnd|healthNow|payList|payTest|payStart|paySup|paySignAdmin|payReopen|payPrint|payPdf|paySignAgain|myPayView|myPaySign|myPayDispute|myPayDownload|checkIn|checkOut|checkInMany|checkOutMany|checkOutPreview|adminSet|adminSetMany|adminPunch|warnEvidence|mySubmit|mySubmitAll|mySave|profDoc|profPhoto|coFile|proFee|addLeaveDoc|updateSlipsNow|closeMonthNow|preCloseNow|hrMonth|dashData|createSlip|signLsReceipt|addWarning|sendWarningDraft|signWarning|signReq|lsToSup|penSigAdd|penDelDays|setLeaveSalary|addPenalty|addPenaltyDays|hr\w+)$/;
+const SLOW_FN = /^(makeWorkerPin|tempEdit|renameWorker|tempAdd|tempSlip|tempEnd|healthNow|payList|payTest|payStart|paySup|paySignAdmin|payReopen|payPrint|payPdf|paySignAgain|myPayView|myPaySign|myPayDispute|myPayDownload|checkIn|checkOut|checkInMany|checkOutMany|checkOutPreview|adminSet|adminSetMany|adminPunch|warnEvidence|mySubmit|mySubmitAll|mySave|profDoc|profPhoto|coFile|proFee|addLeaveDoc|updateSlipsNow|closeMonthNow|preCloseNow|hrMonth|dashData|createSlip|signLsReceipt|addWarning|addPaperWarning|sendWarningDraft|signWarning|signReq|lsToSup|penSigAdd|penDelDays|setLeaveSalary|addPenalty|addPenaltyDays|hr\w+)$/;
 let INFLIGHT = 0; const WAITQ = [];
 call('serverNow', [], t => { OFFSET = t - Date.now(); tick(); });
 
@@ -3059,8 +3068,8 @@ function wnDraw(l){
     const ws = by[n], c = ws.filter(w => w.type === 'W').length;
     return '<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>' + esc(n) + '</b> · <span class="warnb' + (c >= 5 ? ' hot' : '') + '">⚠ ' + c + '</span>' +
       ws.map(w => '<div style="margin-top:4px">' + (w.type === 'P' ? '<b style="color:#C62828">−4 h</b> ' + niceD(w.ds) + ' · ' + esc(w.reason)
-        : niceD(w.ds) + ' · ' + esc(w.reason) + ' · by ' + esc(w.by) + (w.signed ? ' · ✍ signed' : w.refused ? ' · <b style="color:#C62828">refused to sign</b>' : '') +
-          (w.ev ? ' <a href="' + esc(w.ev) + '" target="_blank">📎 Evidence</a>' : '') + ' <button class="grey sm" onclick="wlOpen(\'' + esc(w.id) + '\')">📄 Letter</button> <button class="grey sm" onclick="wnDel(\'' + esc(w.id) + '\')">Remove</button>') + '</div>').join('') + '</div>';
+        : niceD(w.ds) + ' · ' + esc(w.reason) + ' · by ' + esc(w.by) + (w.paper ? ' · ✍ signed on paper' : w.signed ? ' · ✍ signed' : w.refused ? ' · <b style="color:#C62828">refused to sign</b>' : '') +
+          (w.ev ? ' <a href="' + esc(w.ev) + '" target="_blank">📎 Evidence</a>' : '') + (w.paper ? ' <a href="' + esc(w.scan) + '" target="_blank">📎 Paper letter ' + esc(w.no) + '</a>' : ' <button class="grey sm" onclick="wlOpen(\'' + esc(w.id) + '\')">📄 Letter</button>') + ' <button class="grey sm" onclick="wnDel(\'' + esc(w.id) + '\')">Remove</button>') + '</div>').join('') + '</div>';
   }).join('');
 }
 /* ---- 📝 draft warning letters (Haroon 20 Dec): admins only until "Send to supervisor" ---- */
@@ -3105,6 +3114,27 @@ function wdSend(k){
         en: 'Send this letter now?\n• It becomes warning ' + n + ' this month and gets its WM-W number.' + (n % 4 === 0 ? '\n• This is the 4th warning: 4 HOURS are deducted from his basic hours today.' : '') +
             '\n• ' + d.name + ' gets a notification, and his supervisor is asked to take his signature.\nReason: ' + d.reason },
     () => call('sendWarningDraft', [PIN, d.id], m => { wdDraw(m.drafts); toast(m.msg + ' – his supervisor will take the signature', true); wnLoad(); wlShow(m.letter); }));
+}
+/* ---- 📎 paper warning letter given outside the app (Haroon 20 Dec) ---- */
+function ppToggle(){
+  const o = $('ppEd').style.display === 'none'; $('ppEd').style.display = o ? '' : 'none';
+  $('ppBtn').textContent = (o ? '▾ ' : '▸ ') + '📎 Add paper letter (given outside the app)'; $('ppBtn').className = o ? 'pri' : 'grey';
+  if (o) { $('ppWorker').innerHTML = $('wnWorker').innerHTML; if (!$('ppDate').value) $('ppDate').value = dubaiNow().toISOString().slice(0, 10); }
+}
+async function ppSave(){
+  const name = $('ppWorker').value, ds = $('ppDate').value, no = $('ppNo').value.trim(), why = $('ppReason').value.trim(), f = $('ppFile').files[0];
+  if (!name) { toast('Select a worker', false); return; }
+  if (!ds) { toast('Pick the date written on the letter', false); return; }
+  if (!no) { toast('Write the letter number printed on the paper', false); return; }
+  if (!why) { toast('Write the reason', false); return; }
+  if (!f) { toast('Attach a photo or PDF of the signed letter', false); return; }
+  let data; try { data = await fileData(f); } catch (e) { toast(String(e), false); return; }
+  const same = ds.slice(0, 7) === dubaiNow().toISOString().slice(0, 7), n = same ? wnCount(name) + 1 : 0;
+  ask({ title: '📎 Paper warning letter', names: [name], yes: 'Save', warn: true,
+        en: 'Save letter ' + no + ' dated ' + niceD(ds) + ' as a warning?' +
+            (n ? '\n• It becomes warning ' + n + ' this month.' + (n % 4 === 0 ? '\n• 4 HOURS will be deducted from his basic hours on ' + niceD(ds) + '.' : '') : '\n• It counts in the month of the letter date (every 4th warning in a month cuts 4 h).') +
+            '\n• ' + name + ' gets a notification and sees it in his warnings.\nReason: ' + why },
+    () => call('addPaperWarning', [PIN, name, ds, no, why, data], r => { toast(r.msg, true); wnDraw(r.list); $('ppNo').value = ''; $('ppReason').value = ''; $('ppFile').value = ''; ppToggle(); }));
 }
 function wnCount(n){ return (window._wn || []).filter(w => w.name === n && w.type === 'W').length; }
 function wnHint(){ const n = $('wnWorker').value; $('wnCur').textContent = n ? n + ': ' + wnCount(n) + ' warning(s) this month' : ''; }

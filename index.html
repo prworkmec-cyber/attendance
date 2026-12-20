@@ -244,7 +244,6 @@ button.wait{opacity:.5;filter:grayscale(1);cursor:progress;pointer-events:none}
       <button id="swBulk" class="grey" style="flex:1" onclick="attMode('bulk')">▸ Whole shift (bulk)</button>
       <button id="swPen" class="grey" style="flex:1" onclick="attMode('pen')">▸ Penalty</button>
       <button id="swWarn" class="grey" style="flex:1" onclick="attMode('warn')">▸ Warnings</button>
-      <button id="swDraft" class="grey" style="flex:1" onclick="attMode('draft')">▸ 📝 Drafts</button>
       <button id="swAct" class="grey" style="flex:1" onclick="attMode('act')">▸ App record</button>
     </div></div>
     <div class="card" data-pg="att" id="attAct">
@@ -269,15 +268,8 @@ button.wait{opacity:.5;filter:grayscale(1);cursor:progress;pointer-events:none}
     <div class="card" data-pg="att" id="attWarn">
       <b>⚠ Warnings this month</b>
       <div class="hint">Supervisors give warnings from the worker card. Every 4th warning in a month deducts 4 h from basic hours automatically. Removing a warning also takes back a 4 h deduction that is no longer due. The list starts fresh each month.</div>
-      <div class="row" style="margin-top:8px"><select id="wnWorker" style="flex:1" onchange="wnHint()"></select></div>
-      <div id="wnCur" class="hint"></div>
-      <input id="wnReason" placeholder="Reason (required)" style="width:100%;margin-top:6px">
-      <button class="out" style="width:100%;margin-top:6px" onclick="wnGive()">⚠ Give warning</button>
-      <div id="wnList" style="margin-top:12px">Loading…</div>
-    </div>
-    <div class="card" data-pg="att" id="attDraft">
-      <div>
-        <b>📝 Draft warning letters</b>
+      <button id="swDraft" class="grey" style="width:100%;margin-top:8px" onclick="wdToggle()">▸ 📝 Drafts</button>
+      <div id="attDraft" style="display:none;margin-top:6px;padding:8px;border:1px solid var(--line);border-radius:8px">
         <div class="hint">Only admins see drafts. The worker and his supervisor are told nothing, and the draft is not counted, until you press 📤 Send to supervisor.</div>
         <div id="wdList" style="margin-top:6px">Loading…</div>
         <button id="wdNew" class="grey" style="width:100%;margin-top:6px" onclick="wdEdit()">＋ New draft letter</button>
@@ -288,6 +280,11 @@ button.wait{opacity:.5;filter:grayscale(1);cursor:progress;pointer-events:none}
           <div class="row" style="gap:6px;margin-top:6px"><button class="grey" style="flex:1" onclick="wdCancel()">Cancel</button><button class="pri" style="flex:1" onclick="wdSave()">💾 Save draft</button></div>
         </div>
       </div>
+      <div class="row" style="margin-top:8px"><select id="wnWorker" style="flex:1" onchange="wnHint()"></select></div>
+      <div id="wnCur" class="hint"></div>
+      <input id="wnReason" placeholder="Reason (required)" style="width:100%;margin-top:6px">
+      <button class="out" style="width:100%;margin-top:6px" onclick="wnGive()">⚠ Give warning</button>
+      <div id="wnList" style="margin-top:12px">Loading…</div>
     </div>
     <div class="card" data-pg="att" id="attPen">
       <b>⏱ Penalty – deduct hours or days</b>
@@ -2655,11 +2652,11 @@ let ATT = '';
 function attMode(m){ ATT = ATT === m ? '' : m; attShow(); }
 function attShow(){
   call('listWarningDrafts', [PIN], wdDraw);   // Haroon 20 Dec: drafts have their own button, with a count
-  if (ATT === 'warn' || ATT === 'draft') call('listWarnings', [PIN], wnDraw);   // draft Send needs this month's count
+  if (ATT === 'warn') call('listWarnings', [PIN], wnDraw);
   if (ATT === 'act') { if (!$('acDay').value) $('acDay').value = dubaiNow().toISOString().slice(0, 10); acLoad(); }
   if (ATT === 'pen' && !$('pnDate').value) $('pnDate').value = dubaiNow().toISOString().slice(0, 10);
   if (ATT === 'pen') pnHist();
-  [['one', 'attOne', 'swOne', 'One worker'], ['bulk', 'attBulk', 'swBulk', 'Whole shift (bulk)'], ['pen', 'attPen', 'swPen', 'Penalty'], ['warn', 'attWarn', 'swWarn', 'Warnings'], ['draft', 'attDraft', 'swDraft', '📝 Drafts'], ['act', 'attAct', 'swAct', 'App record']].forEach(([m, card, btn, txt]) => {
+  [['one', 'attOne', 'swOne', 'One worker'], ['bulk', 'attBulk', 'swBulk', 'Whole shift (bulk)'], ['pen', 'attPen', 'swPen', 'Penalty'], ['warn', 'attWarn', 'swWarn', 'Warnings'], ['act', 'attAct', 'swAct', 'App record']].forEach(([m, card, btn, txt]) => {
     $(card).style.display = ATT === m ? '' : 'none';
     $(btn).className = ATT === m ? 'pri' : 'grey';
     $(btn).textContent = (ATT === m ? '▾ ' : '▸ ') + txt;
@@ -2668,8 +2665,11 @@ function attShow(){
 }
 /** 📝 Drafts button: shows how many drafts wait, and stands out while there are any */
 function wdBtn(){ const n = (window._wd || []).length, b = $('swDraft'); if (!b) return;
-  b.textContent = (ATT === 'draft' ? '▾ ' : '▸ ') + '📝 Drafts' + (n ? ' (' + n + ')' : '');
-  b.className = ATT === 'draft' ? 'pri' : n ? 'out' : 'grey'; }
+  if (window._wdOpen === undefined && n) window._wdOpen = true;   // drafts waiting: open them at the top of Warnings
+  $('attDraft').style.display = window._wdOpen ? '' : 'none';
+  b.textContent = (window._wdOpen ? '▾ ' : '▸ ') + '📝 Drafts' + (n ? ' (' + n + ')' : '');
+  b.className = window._wdOpen ? 'pri' : n ? 'out' : 'grey'; }
+function wdToggle(){ window._wdOpen = !window._wdOpen; wdBtn(); }
 /* ---- admin leave approvals ---- */
 /* ---- 📄 My documents (every login): send own document details / copies – admin approves in 🔔 Approvals ---- */
 function myOpen(){ call('myDocs', [PIN], myDraw); }

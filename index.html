@@ -244,6 +244,7 @@ button.wait{opacity:.5;filter:grayscale(1);cursor:progress;pointer-events:none}
       <button id="swBulk" class="grey" style="flex:1" onclick="attMode('bulk')">▸ Whole shift (bulk)</button>
       <button id="swPen" class="grey" style="flex:1" onclick="attMode('pen')">▸ Penalty</button>
       <button id="swWarn" class="grey" style="flex:1" onclick="attMode('warn')">▸ Warnings</button>
+      <button id="swDraft" class="grey" style="flex:1" onclick="attMode('draft')">▸ 📝 Drafts</button>
       <button id="swAct" class="grey" style="flex:1" onclick="attMode('act')">▸ App record</button>
     </div></div>
     <div class="card" data-pg="att" id="attAct">
@@ -273,8 +274,10 @@ button.wait{opacity:.5;filter:grayscale(1);cursor:progress;pointer-events:none}
       <input id="wnReason" placeholder="Reason (required)" style="width:100%;margin-top:6px">
       <button class="out" style="width:100%;margin-top:6px" onclick="wnGive()">⚠ Give warning</button>
       <div id="wnList" style="margin-top:12px">Loading…</div>
-      <div style="margin-top:14px;padding-top:8px;border-top:2px solid var(--line)">
-        <b>📝 Draft letters</b>
+    </div>
+    <div class="card" data-pg="att" id="attDraft">
+      <div>
+        <b>📝 Draft warning letters</b>
         <div class="hint">Only admins see drafts. The worker and his supervisor are told nothing, and the draft is not counted, until you press 📤 Send to supervisor.</div>
         <div id="wdList" style="margin-top:6px">Loading…</div>
         <button id="wdNew" class="grey" style="width:100%;margin-top:6px" onclick="wdEdit()">＋ New draft letter</button>
@@ -2651,16 +2654,22 @@ function acLoad(){
 let ATT = '';
 function attMode(m){ ATT = ATT === m ? '' : m; attShow(); }
 function attShow(){
-  if (ATT === 'warn') wnLoad();
+  call('listWarningDrafts', [PIN], wdDraw);   // Haroon 20 Dec: drafts have their own button, with a count
+  if (ATT === 'warn' || ATT === 'draft') call('listWarnings', [PIN], wnDraw);   // draft Send needs this month's count
   if (ATT === 'act') { if (!$('acDay').value) $('acDay').value = dubaiNow().toISOString().slice(0, 10); acLoad(); }
   if (ATT === 'pen' && !$('pnDate').value) $('pnDate').value = dubaiNow().toISOString().slice(0, 10);
   if (ATT === 'pen') pnHist();
-  [['one', 'attOne', 'swOne', 'One worker'], ['bulk', 'attBulk', 'swBulk', 'Whole shift (bulk)'], ['pen', 'attPen', 'swPen', 'Penalty'], ['warn', 'attWarn', 'swWarn', 'Warnings'], ['act', 'attAct', 'swAct', 'App record']].forEach(([m, card, btn, txt]) => {
+  [['one', 'attOne', 'swOne', 'One worker'], ['bulk', 'attBulk', 'swBulk', 'Whole shift (bulk)'], ['pen', 'attPen', 'swPen', 'Penalty'], ['warn', 'attWarn', 'swWarn', 'Warnings'], ['draft', 'attDraft', 'swDraft', '📝 Drafts'], ['act', 'attAct', 'swAct', 'App record']].forEach(([m, card, btn, txt]) => {
     $(card).style.display = ATT === m ? '' : 'none';
     $(btn).className = ATT === m ? 'pri' : 'grey';
     $(btn).textContent = (ATT === m ? '▾ ' : '▸ ') + txt;
   });
+  wdBtn();
 }
+/** 📝 Drafts button: shows how many drafts wait, and stands out while there are any */
+function wdBtn(){ const n = (window._wd || []).length, b = $('swDraft'); if (!b) return;
+  b.textContent = (ATT === 'draft' ? '▾ ' : '▸ ') + '📝 Drafts' + (n ? ' (' + n + ')' : '');
+  b.className = ATT === 'draft' ? 'pri' : n ? 'out' : 'grey'; }
 /* ---- admin leave approvals ---- */
 /* ---- 📄 My documents (every login): send own document details / copies – admin approves in 🔔 Approvals ---- */
 function myOpen(){ call('myDocs', [PIN], myDraw); }
@@ -3064,7 +3073,7 @@ function wlBody(t){
     return '<p>' + L.map(esc).join('<br>') + '</p>'; }).join('') };
 }
 function wdDraw(l){
-  window._wd = l || [];
+  window._wd = l || []; wdBtn();
   $('wdList').innerHTML = !window._wd.length ? '<div class="hint">No drafts.</div>' : window._wd.map((d, k) =>
     '<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>' + esc(d.name) + '</b> · <span class="hint">saved ' + esc(d.at) + '</span><div>' + esc(d.reason) + '</div>' +
     '<div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="grey sm" onclick="wlOpen(\'' + esc(d.id) + '\')">📄 Letter</button>' +

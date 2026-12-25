@@ -1938,7 +1938,7 @@ function navClose(){
 function navGo(k){
   const adm = !$('adm').classList.contains('hidden'), sup = !$('sup').classList.contains('hidden');
   if (k === 'menu') { navMenu(); return; }
-  navClose();
+  window._pgSn = pgSnap(); navClose();
   if (k === 'home' && adm) pg('dash');
   if (k === 'appr') pg('appr');
   if (k === 'home' && !hidB('mywk') && $('mywk').textContent.indexOf('←') === 0) myWork();   // supervisor: back from "My pay"
@@ -2081,15 +2081,41 @@ function navMenu(){
     bt.map(b => '<button class="' + (b.dataset.p === cur.p ? 'pri' : 'grey') + '" style="padding:12px 8px;text-align:left" onclick="navPick(\'' + b.dataset.p + '\')">' + esc(b.textContent) + '</button>').join('') + '</div></div>';
   m.style.display = 'block';
 }
-function navPick(p){ navClose(); pg(p); window.scrollTo(0, 0); NAVSIG = ''; navTick(); }
+function navPick(p){ window._pgSn = pgSnap(); navClose(); pg(p); window.scrollTo(0, 0); NAVSIG = ''; navTick(); }
 setInterval(navTick, 700);
+/* ↩ Haroon 25 Dec: "← Back" returns to the page you came from – same worker open, same scroll – without loading again */
+window._pgH = [];
+function pgCur(){ const b = document.querySelector('#tabs button.on'); return b ? b.dataset.p : ''; }
+function pgSnap(){ const p = pgCur(); if (!p) return null; const hr = !!$('hrM') && $('hrM').style.display === 'block';
+  return { p: p, y: window.scrollY, hr: hr, hrY: hr ? $('hrM').scrollTop : 0, hrN: hr ? ((window._hs && window._hs.name) || window._hpN || '') : '' }; }
+function pgChip(){
+  let c = $('pgBk'); const s = window._pgH[window._pgH.length - 1];
+  if (!s) { if (c) c.style.display = 'none'; return; }
+  if (!c) { c = document.createElement('button'); c.id = 'pgBk'; c.className = 'pri'; c.onclick = pgBack;
+    c.style.cssText = 'position:fixed;left:12px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:60;border-radius:20px;padding:9px 16px;box-shadow:0 2px 10px rgba(0,0,0,.3);font-size:14px'; document.body.appendChild(c); }
+  c.textContent = '← Back to ' + String(TABNM[s.p] || s.p).replace(/^[^A-Za-z]+/, '') + (s.hrN ? ' – ' + s.hrN.split(' ')[0] : '');
+  c.style.display = '';
+}
+function pgBack(){
+  const s = window._pgH.pop(); if (!s) return pgChip();
+  navClose(); pg(s.p, true); window.scrollTo(0, s.y || 0);
+  if (s.hr && $('hrB') && $('hrB').innerHTML) {
+    $('hrM').style.display = 'block'; $('hrM').scrollTop = s.hrY || 0;
+    if (s.hrN && !window._hpN) call('hrSlip', [PIN, s.hrN], x => { const y = $('hrM').scrollTop; hrDraw(x); $('hrM').scrollTop = y; });   // fresh numbers, same place
+  } else if (s.p === 'hr') hrLoad();
+  NAVSIG = ''; navTick();
+}
 function pg(p){
   if (p === 'staff') p = 'hr';   // Staff is part of HR now (Haroon 11 Dec)
   if (!tabOk(p)) p = 'dash';
+  const q = arguments[1], was = pgCur();
+  if (!q && was && was !== p && window._pgOn) { const sn = window._pgSn || pgSnap(); if (sn) { window._pgH.push(sn); if (window._pgH.length > 5) window._pgH.shift(); } }
+  window._pgSn = null; if (!window._pgOn) setTimeout(() => { window._pgOn = true; }, 3000);
   document.querySelectorAll('#adm [data-pg]').forEach(c => c.style.display = c.dataset.pg === p && !(c.id === 'lgCard' && !window._main) ? '' : 'none');
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
   const tb = document.querySelector('#tabs button[data-p="' + p + '"]'); if ($('pgT') && tb) $('pgT').textContent = tb.textContent.replace(/\d+$/, '').trim();
   try { localStorage.setItem('admPg', p); } catch (e) {}
+  pgChip(); if (q) return;   // ← Back: the page is shown as it was, no loading
   if (p === 'ls') { lsrLoad(); vacLoad(); }
   if (p === 'set') { lgLoad(); wpDraw(); sitesLoad(); }
   if (p === 'staff') prLoad();

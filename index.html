@@ -560,7 +560,7 @@ function tick(){
 }
 setInterval(tick, 1000); tick();
 const RO_FN = /^(serverNow|penHistory|login|getRoster|list|get|notifications|notifOld|photoMap|pushKey|myDocs|myDocGet|profList|profGet|profDocGet|coList|coFileGet|proList|proFeeFile|vacList|dashData|hrMonth|hrSlip|hrMgSlip|adminLive|adminGet|leaveStats|staffInfo|workerView|docReqList|docReqFile|checkOutPreview|tgCheck)/;
-const SLOW_FN = /^(addPenaltyHrsPay|addPenaltyDays|makeWorkerPin|tempEdit|renameWorker|tempAdd|tempSlip|tempEnd|healthNow|payList|payTest|payStart|paySup|paySignAdmin|payReopen|payPrint|payPdf|paySignAgain|myPayView|myPaySign|myPayDispute|myPayDownload|checkIn|checkOut|checkInMany|checkOutMany|checkOutPreview|adminSet|adminSetMany|adminPunch|warnEvidence|mySubmit|mySubmitAll|mySave|profDoc|profPhoto|coFile|proFee|addLeaveDoc|updateSlipsNow|closeMonthNow|preCloseNow|hrMonth|dashData|createSlip|signLsReceipt|addWarning|addPaperWarning|sendWarningDraft|signWarning|signReq|lsToSup|penSigAdd|penDelDays|setLeaveSalary|addPenalty|addPenaltyDays|hr\w+)$/;
+const SLOW_FN = /^(addStaff|addPenaltyHrsPay|addPenaltyDays|makeWorkerPin|tempEdit|renameWorker|tempAdd|tempSlip|tempEnd|healthNow|payList|payTest|payStart|paySup|paySignAdmin|payReopen|payPrint|payPdf|paySignAgain|myPayView|myPaySign|myPayDispute|myPayDownload|checkIn|checkOut|checkInMany|checkOutMany|checkOutPreview|adminSet|adminSetMany|adminPunch|warnEvidence|mySubmit|mySubmitAll|mySave|profDoc|profPhoto|coFile|proFee|addLeaveDoc|updateSlipsNow|closeMonthNow|preCloseNow|hrMonth|dashData|createSlip|signLsReceipt|addWarning|addPaperWarning|sendWarningDraft|signWarning|signReq|lsToSup|penSigAdd|penDelDays|setLeaveSalary|addPenalty|addPenaltyDays|hr\w+)$/;
 let INFLIGHT = 0; const WAITQ = [];
 call('serverNow', [], t => { OFFSET = t - Date.now(); tick(); });
 
@@ -3455,8 +3455,20 @@ function addW(){
   if (!payOk(f)) return;
   ask({ title: 'Add worker', names: [name], yes: 'Add',
         en: $('nShift').value + ' shift · ' + f.desig + ' · ' + f.id + '\nBasic ' + aed(f.basic) + ' · Food ' + aed(f.food) + ' · Other ' + aed(f.other) + '\nHis payslip tab will be created.' },
-    () => call('addStaff', [PIN, name, $('nTab').value, $('nShift').value, f], r => {
-      ['nName', 'nTab', 'nId', 'nDesig', 'nBasic', 'nFood', 'nOther'].forEach(k => $(k).value = ''); drawStaff(r); hrLoad(); hpClose('hrAddM'); toast(name + ' added – payslip created', true); }));
+    () => { const clr = () => { ['nName', 'nTab', 'nId', 'nDesig', 'nBasic', 'nFood', 'nOther'].forEach(k => $(k).value = ''); hrLoad(); hpClose('hrAddM'); };
+      call('addStaff', [PIN, name, $('nTab').value, $('nShift').value, f], r => { clr(); drawStaff(r); toast(name + ' added – payslip created', true); }, null,
+        () => saveChk(name + ' added as a worker', cb => call('staffInfo', [PIN, name], x => cb(!!(x && x.name)), () => cb(false), () => cb(false)), clr)); });
+}
+/* Haroon 31 Dec: when the server is slow to answer a save, the app checks by itself (every 12 s, up to 1 minute)
+   whether it was saved and says so – nobody has to go and look. */
+function saveChk(what, test, onYes, n){
+  n = n || 0;
+  if (!n) toast('⏳ Server slow – checking by itself whether it was saved…', true);
+  setTimeout(() => test(found => {
+    if (found) { if (onYes) onYes(); confBox(true, '✅ Saved', what + ' – checked and confirmed.'); }
+    else if (n < 4) saveChk(what, test, onYes, n + 1);
+    else confBox(false, '❌ NOT saved', what + ' – not found after 1 minute. Please try again.');
+  }), 12000);
 }
 /* ---- ⏱ temporary workers (Haroon 11 Dec): daily wage, paid the hours worked, no payslip / Salary Statement ---- */
 function nIsTemp(){ const x = document.querySelector('input[name=nType]:checked'); return !!x && x.value === 'T'; }

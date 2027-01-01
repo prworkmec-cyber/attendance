@@ -559,7 +559,7 @@ function tick(){
     ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()] + ' ' + d.getUTCFullYear();
 }
 setInterval(tick, 1000); tick();
-const RO_FN = /^(serverNow|penHistory|login|getRoster|list|get|notifications|notifOld|photoMap|pushKey|myDocs|myDocGet|profList|profGet|profDocGet|coList|coFileGet|proList|proFeeFile|vacList|dashData|hrMonth|hrSlip|hrMgSlip|adminLive|adminGet|leaveStats|staffInfo|workerView|docReqList|docReqFile|checkOutPreview|tgCheck)/;
+const RO_FN = /^(payList|siteList|annList|annMine|actList|gratList|hrDayInfo|myPayView|preCloseNow|healthNow|notifSeen|serverNow|penHistory|login|getRoster|list|get|notifications|notifOld|photoMap|pushKey|myDocs|myDocGet|profList|profGet|profDocGet|coList|coFileGet|proList|proFeeFile|vacList|dashData|hrMonth|hrSlip|hrMgSlip|adminLive|adminGet|leaveStats|staffInfo|workerView|docReqList|docReqFile|checkOutPreview|tgCheck)/;
 const SLOW_FN = /^(addStaff|addPenaltyHrsPay|addPenaltyDays|makeWorkerPin|tempEdit|renameWorker|tempAdd|tempSlip|tempEnd|healthNow|payList|payTest|payStart|paySup|paySignAdmin|payReopen|payPrint|payPdf|paySignAgain|myPayView|myPaySign|myPayDispute|myPayDownload|checkIn|checkOut|checkInMany|checkOutMany|checkOutPreview|adminSet|adminSetMany|adminPunch|warnEvidence|mySubmit|mySubmitAll|mySave|profDoc|profPhoto|coFile|proFee|addLeaveDoc|updateSlipsNow|closeMonthNow|preCloseNow|hrMonth|dashData|createSlip|signLsReceipt|addWarning|addPaperWarning|sendWarningDraft|signWarning|signReq|lsToSup|penSigAdd|penDelDays|setLeaveSalary|addPenalty|addPenaltyDays|hr\w+)$/;
 let INFLIGHT = 0; const WAITQ = [];
 call('serverNow', [], t => { OFFSET = t - Date.now(); tick(); });
@@ -921,7 +921,7 @@ function hrList(r){
   $('hrL').innerHTML = (r.ix && r.ix.length ? '<div class="card" style="background:#FFF8E1;border:1px solid #F59E0B"><b>📋 Salary Index changed – confirm</b><div class="hint">Someone typed a new salary in the Salary Index. Pay changes only after you confirm.</div>' +
       r.ix.map((d, i) => '<div class="it" style="padding:6px 0;border-top:1px solid var(--line)"><b>' + esc(d.name) + '</b>' + ixc(d.from.basic, d.to.basic, 'basic') + ixc(d.from.food, d.to.food, 'food') + ixc(d.from.other, d.to.other, 'other') +
         '<div class="row" style="margin-top:4px"><button class="in sm" onclick="hrIxYes(' + i + ')">✓ Apply</button><button class="grey sm" onclick="hrIxNo(' + i + ')">Ignore</button></div></div>').join('') + '</div>' : '') +
-    '<div id="hrTp">' + hrOthers(r, true) + '</div>' +
+    hrCount() + '<div id="hrTp">' + hrOthers(r, true) + '</div>' +
     '<table class="hrt" style="width:100%"><tr><th>Worker</th><th class="r">Days</th><th class="r">OT h</th><th class="r">Gross</th></tr>' +
     rows.map(x => (x.shift !== g ? (g = x.shift, '<tr><td colspan="4" style="font-weight:bold;color:var(--blue);padding-top:12px">' + esc(x.shift) + ' SHIFT</td></tr>') : '') +
       '<tr class="w" onclick="hrOpen(\'' + esc(x.name).replace(/'/g, "\\'") + '\')"><td>' + av(x.name) + esc(x.name) + hrShSel(x.name, x.shift) + (x.ded ? ' <span class="hint">−' + x.ded + '</span>' : '') + (x.bonus ? ' <span class="hint" style="color:#2E7D32">+' + x.bonus + '</span>' : '') + '</td><td class="r">' + x.days + '</td><td class="r">' + x.ot + '</td><td class="r"><b>' + hrAed(x.gross) + '</b></td></tr>').join('') +
@@ -1000,6 +1000,13 @@ function hrShGo(name, sel){
 }
 /** Under the payroll table: people who are not on this month's payslips. */
 /** Under the payroll table: removed / no payslip. tmp = true → active temporary workers, shown ABOVE the payroll table (Haroon 12 Dec). */
+/* Haroon 1 Jan 2027: head count on top of HR – day, night, temporary (separate), total */
+function hrCount(){
+  const a = (window._staff || []).filter(x => x.active), p = a.filter(x => !x.temp), t = a.filter(x => x.temp), n = (l, sh) => l.filter(x => x.shift === sh).length;
+  const box = (l, v, sub) => '<div class="card" style="flex:1;text-align:center;padding:8px 4px;margin:0"><div class="hint">' + l + '</div><b style="font-size:22px">' + v + '</b>' + (sub ? '<div class="hint">' + sub + '</div>' : '') + '</div>';
+  return '<div class="row" style="gap:6px;margin-bottom:10px">' + box('☀ Day shift', n(p, 'DAY')) + box('🌙 Night shift', n(p, 'NIGHT')) +
+    box('⏱ Temporary', t.length, t.length ? 'Day ' + n(t, 'DAY') + ' · Night ' + n(t, 'NIGHT') : '') + box('Total', a.length) + '</div>';
+}
 function hrOthers(r, tmp){
   const on = {}; r.rows.forEach(x => on[x.name] = 1);
   const l = bySh((window._staff || []).filter(x => !on[x.name] && (tmp ? x.temp && x.active : !(x.temp && x.active)))); if (!l.length) return '';
